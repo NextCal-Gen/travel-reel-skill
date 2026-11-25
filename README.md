@@ -72,5 +72,5 @@ cd ~/.claude/skills/travel-reel && git add -A && git commit -m "..." && git push
 ```
 
 Limits: macOS on Apple silicon (Homebrew in `/opt/homebrew`, MoltenVK; captions use macOS system fonts
-Futura / Avenir Next / Didot and Apple Color Emoji). Sound effects are synthesised in code (no sample files).
+Futura / Avenir Next / Didot and Apple Color Emoji, plus the bundled OFL fonts in `template/motion/assets/fonts/`). Sound effects are synthesised in code (no sample files).
 Map data drawn by the route-map module is © OpenStreetMap contributors (credit it in the post caption).

@@ -301,7 +301,18 @@ on-screen text is in the language set in `CLAUDE.md` (default English; place nam
 English form). One style per
 moment: `title` (Futura bold, hook), `clean` (Avenir, captions), `editorial` (Didot italic place name
 + small tracked kicker), `location` (tracked caps + drawn pin), `chip` (outlined pill for facts),
-`kinetic` (word-by-word pop with overshoot, CTA; accent words in the accent colour).
+`kinetic` (word-by-word pop with overshoot, CTA; accent words in the accent colour). Borrowed from
+Instagram Edits' font list (open-licence copies bundled in `template/motion/assets/fonts/` with their
+OFL licences; never the Instagram-branded fonts): `serif_italic` (Instrument Serif Italic, soft place
+names), `hook` (Koulen, tall condensed caps for a first-second hook), `headline` (Archivo Black, heavy
+one-liner). These are Latin only (no ₹, no Vietnamese tones; Koulen also lacks curly quotes, en/em
+dashes, ° and accents): a style whose font misses a glyph in the copy switches to its system-font
+fallback for that overlay and prints it.
+- Animation (optional `anim` column; default `fade_rise`, or `word_pop` for `kinetic`): `slide_up`
+  (words rise in one by one), `step_fade` (words fade in one by one), `typewriter` (letters, done by
+  mid-overlay), `slow_zoom` (whole line grows 95→102%), `blur_in` (comes into focus), modelled on Edits'
+  Slide Up, Step Fade, Typewriter, Slow Zoom and Ghosted Fade In. One animation per reel family reads
+  calmer than a different one per caption; `typewriter` suits short lines only.
 - Placement: calmest zone (Sobel texture, stable over 3 frames) inside the safe zone from `lib_safe.py`
   (y 220–1470, 70 px sides, and clear of the like/comment/share column: x ≤ 980 below y 1155).
 - Colour: from the pixels BEHIND the text (k-means dominant colour → deep tone of the same hue on bright

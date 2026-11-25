@@ -1,5 +1,11 @@
-"""On-screen text design system (v7). No boxes by default.
- - STYLES: title, clean, editorial, location, chip, kinetic (macOS system fonts only).
+"""On-screen text design system (v8). No boxes by default.
+ - STYLES: title, clean, editorial, location, chip, kinetic (macOS system fonts), plus serif_italic, hook,
+   headline (open-licence fonts bundled in the skill's template/motion/assets/fonts, picked from Instagram
+   Edits' font list; Instagram-branded fonts are never used). A style whose font lacks a glyph in the copy
+   falls back to its `fallback` system font for that overlay (printed, never silent).
+ - ANIMS (overlays.csv `anim`, optional): fade_rise (default), word_pop (kinetic default), slide_up,
+   step_fade, typewriter, slow_zoom, blur_in. The last five are modelled on Edits' text animations
+   (Slide Up, Step Fade, Typewriter, Slow Zoom, Ghosted Fade In); every one fades out the same way.
  - choose_zone(): calmest area of the shot (low texture, stable over time) inside the Instagram safe area.
  - choose_colors(): palette-derived text + accent colours that pass worst-frame WCAG contrast
    (4.5:1 body, 3:1 large >= 64 px bold), preferring harmonious tints over plain white; a feathered
@@ -9,7 +15,7 @@
    160 px bitmap strike and scaled), sized to the text, popping with the words. Never put a colon in
    caption copy (user style: use " - " if a break is needed).
 Frames are display-referred RGB float32 [0,1], 1080x1920."""
-import math
+import math, os
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -18,6 +24,12 @@ from lib_safe import SAFE as _S, fit_box
 SAFE = (_S["left"], _S["top"], _S["right"], _S["bottom"])   # x0, y0, x1, y1; plus the button column (lib_safe.fit_box)
 F = {"futura": "/System/Library/Fonts/Supplemental/Futura.ttc", "avenir": "/System/Library/Fonts/Avenir Next.ttc",
      "didot": "/System/Library/Fonts/Supplemental/Didot.ttc", "optima": "/System/Library/Fonts/Optima.ttc"}
+FONT_DIR = os.path.join(os.environ.get("TRAVEL_REEL_SKILL", os.path.expanduser("~/.claude/skills/travel-reel")),
+                        "template", "motion", "assets", "fonts")
+F.update({"instrument": os.path.join(FONT_DIR, "InstrumentSerif-Regular.ttf"),
+          "instrument_it": os.path.join(FONT_DIR, "InstrumentSerif-Italic.ttf"),
+          "koulen": os.path.join(FONT_DIR, "Koulen-Regular.ttf"),
+          "archivo": os.path.join(FONT_DIR, "ArchivoBlack-Regular.ttf")})
 STYLES = {
     # font, index, size, tracking(px), upper, line_h, align, glow(alpha, blur), large_text
     "title":     dict(font="futura", idx=2, size=104, track=-1, upper=False, lh=1.02, align="center", glow=(0.32, 18), large=True),
@@ -27,7 +39,37 @@ STYLES = {
     "location":  dict(font="avenir", idx=2, size=45,  track=6,  upper=True,  lh=1.1,  align="left",   glow=(0.35, 8),  large=False, pin=True),
     "chip":      dict(font="avenir", idx=5, size=48,  track=1,  upper=False, lh=1.1,  align="left",   glow=(0.0, 0),   large=False, chip=True),
     "kinetic":   dict(font="futura", idx=2, size=78,  track=0,  upper=False, lh=1.05, align="center", glow=(0.30, 14), large=True),
+    # borrowed from Edits' font list (bundled OFL fonts); fallback = system font used when a glyph is missing
+    # (lh is a fraction of the font's ascent + descent: Koulen's is 1.82x its size, so 0.58 gives ~1.06x size pitch)
+    "serif_italic": dict(font="instrument_it", idx=0, size=96, track=0, upper=False, lh=0.86, align="center", glow=(0.30, 12), large=True,
+                         fallback=dict(font="didot", idx=1, lh=1.05)),
+    "hook":      dict(font="koulen", idx=0, size=124, track=2,  upper=True,  lh=0.58, align="center", glow=(0.32, 16), large=True,
+                      fallback=dict(font="futura", idx=2, size=104, track=0, lh=1.02)),
+    "headline":  dict(font="archivo", idx=0, size=80, track=0,  upper=False, lh=1.04, align="center", glow=(0.30, 14), large=True,
+                      fallback=dict(font="futura", idx=2, lh=1.02)),
 }
+ANIMS = ("fade_rise", "word_pop", "slide_up", "step_fade", "typewriter", "slow_zoom", "blur_in")
+_cmaps = {}
+
+
+def covers(name, idx, text):
+    """Characters of text (emoji words skipped) missing from font F[name] face idx."""
+    k = (name, idx)
+    if k not in _cmaps:
+        from fontTools.ttLib import TTFont
+        _cmaps[k] = set(TTFont(F[name], fontNumber=idx, lazy=True).getBestCmap())
+    return sorted({c for w in text.split(" ") if not is_emoji(w) for c in w if ord(c) not in _cmaps[k]})
+
+
+def style_for(text, style):
+    """The style dict for this copy: the style's own font if it has every glyph, else its fallback font."""
+    st = STYLES[style]; txt = text.upper() if st["upper"] else text
+    miss = covers(st["font"], st["idx"], txt)
+    if miss and st.get("fallback"):
+        fb = st["fallback"]
+        print(f"lib_text: {style} font {st['font']} lacks {''.join(miss)!r} in {text!r}; using {fb['font']} for this overlay")
+        return dict(st, **fb)
+    return st
 _fc = {}
 EMOJI_FONT = "/System/Library/Fonts/Apple Color Emoji.ttc"
 EMOJI_SCALE = 1.12          # emoji height relative to the font size (matches cap height + descender visually)
@@ -170,7 +212,7 @@ def local_colors(bg):
 
 def choose(frames, text, style, zone=None):
     """Pick zone + colours for an overlay given its background frames (list of HxWx3 float)."""
-    st = STYLES[style]; lay = layout(text, st)
+    st = style_for(text, style); lay = layout(text, st)
     zlist = [zone] if zone is not None else ZONES["left" if st["align"] == "left" else "center"]
     thr = 3.0 if st["large"] else 4.5
     best = None
@@ -210,9 +252,15 @@ def _draw_text(d, x, y, s, f, track, fill):
 def render(frame, spec, t, dur, fade=0.22):
     """Composite spec (from choose()) onto frame at local time t within [0, dur]."""
     lay = spec["layout"]; st = lay.get("st", STYLES[spec["style"]]); x0, y0, x1, y1 = spec["box"]
-    a = float(ease(t / fade) * ease((dur - t) / fade))
-    if a <= 0.001: return frame
-    rise = 16 * (1 - ease(t / fade))
+    anim = spec.get("anim") or ("word_pop" if spec["style"] == "kinetic" else "fade_rise")
+    a_in, a_out = float(ease(t / fade)), float(ease((dur - t) / fade))
+    a_box = a_in * a_out                                         # whole-overlay fade (chip, kicker, pin, scrim)
+    a = {"slide_up": a_out, "step_fade": a_out, "typewriter": a_out,       # these fade in word by word / letter by letter
+         "blur_in": float(ease(t / 0.35)) * a_out}.get(anim, a_box)
+    if max(a, a_box) <= 0.001: return frame
+    rise = 16 * (1 - ease(t / fade)) if anim in ("fade_rise", "word_pop") else 0.0
+    n_chars = sum(len(w) + 1 for line in lay["lines"] for w in line.split(" "))
+    cps = min(0.05, max(0.02, 0.5 * dur / max(n_chars, 1)))   # typewriter: seconds per letter, done by mid-overlay
     col = tuple(int(c * 255) for c in spec["color"]); acc = tuple(int(c * 255) for c in spec["accent"])
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dg = ImageDraw.Draw(glow)
@@ -220,36 +268,43 @@ def render(frame, spec, t, dur, fade=0.22):
     gcol = (255, 255, 255) if dark_text else (0, 0, 0)
     px, py = x0 + lay["pad"][0], y0 + lay["pad"][1] + rise
     if st.get("chip"):
-        bgc = (255, 255, 255, int(40 * a)) if not dark_text else (255, 255, 255, int(110 * a))
-        if not dark_text: bgc = (0, 0, 0, int(55 * a))
-        d.rounded_rectangle([x0, y0 + rise, x1, y1 + rise], radius=(y1 - y0) // 2, fill=bgc, outline=col + (int(200 * a),), width=2)
+        bgc = (255, 255, 255, int(40 * a_box)) if not dark_text else (255, 255, 255, int(110 * a_box))
+        if not dark_text: bgc = (0, 0, 0, int(55 * a_box))
+        d.rounded_rectangle([x0, y0 + rise, x1, y1 + rise], radius=(y1 - y0) // 2, fill=bgc, outline=col + (int(200 * a_box),), width=2)
     if st.get("kicker"):
         k = st["kicker"]; kf = font(k["font"], k["idx"], k["size"])
         kt = spec.get("kicker", "").upper()
         kw = sum(kf.getlength(c) for c in kt) + k["track"] * max(len(kt) - 1, 0)
-        _draw_text(dg, (W - kw) / 2 + 1, py + 2, kt, kf, k["track"], gcol + (int(255 * st["glow"][0] * a),))
-        _draw_text(d, (W - kw) / 2, py, kt, kf, k["track"], acc + (int(255 * a),))
+        _draw_text(dg, (W - kw) / 2 + 1, py + 2, kt, kf, k["track"], gcol + (int(255 * st["glow"][0] * a_box),))
+        _draw_text(d, (W - kw) / 2, py, kt, kf, k["track"], acc + (int(255 * a_box),))
         py += lay["kick_h"]
     if st.get("pin"):
         r = st["size"] * 0.30; cx, cy = px + r, py + lay["lh"] * 0.45
-        for dd, fill in ((dg, gcol + (int(255 * st["glow"][0] * a),)), (d, acc + (int(255 * a),))):
+        for dd, fill in ((dg, gcol + (int(255 * st["glow"][0] * a_box),)), (d, acc + (int(255 * a_box),))):
             dd.ellipse([cx - r, cy - r * 1.05, cx + r, cy + r * 0.95], fill=fill)
             dd.polygon([(cx - r * 0.72, cy + r * 0.45), (cx + r * 0.72, cy + r * 0.45), (cx, cy + r * 1.9)], fill=fill)
         d.ellipse([cx - r * 0.38, cy - r * 0.42, cx + r * 0.38, cy + r * 0.34], fill=(0, 0, 0, 0))
         px += lay["pin_w"]
     acc_words = set(w.upper() for w in spec.get("accent_words", []))
     words_all = [w for line in lay["lines"] for w in line.split(" ")]
-    n_words = len(words_all); wi = 0
+    n_words = len(words_all); wi = 0; ci = 0
     for k, line in enumerate(lay["lines"]):
         lw = lay["wl"](line)
         x = (W - lw) / 2 if st["align"] == "center" else px
-        y = py + k * lay["lh"]
+        y0_line = py + k * lay["lh"]
         for w in line.split(" "):
-            wa = a
-            if spec["style"] == "kinetic":            # word-by-word pop with overshoot
+            wa, sc, y, w_draw = a, 1.0, y0_line, w
+            if anim == "word_pop":                     # word-by-word pop with overshoot
                 tw = (t - 0.10 * wi) / 0.28; wa = a * float(np.clip(tw * 1.6, 0, 1))
                 sc = float(back_out(tw)) if tw < 1 else 1.0
-            else: sc = 1.0
+            elif anim == "slide_up":                   # each word fades in while rising into place
+                tw = float(ease((t - 0.08 * wi) / 0.34)); wa = a * tw; y = y0_line + 0.42 * lay["lh"] * (1 - tw)
+            elif anim == "step_fade":                  # each word fades in, no movement
+                wa = a * float(ease((t - 0.13 * wi) / 0.30))
+            elif anim == "typewriter":                 # letters appear one at a time; an emoji appears whole
+                nvis = int(max(t, 0.0) / cps) - ci
+                if nvis <= 0: wa = 0.0
+                elif nvis < len(w) and not is_emoji(w): w_draw = w[:nvis]
             fill = acc if w.strip(".,!?…“”\"").upper() in acc_words else col
             ww = lay["ww"](w)
             if wa > 0.01 and is_emoji(w):              # colour emoji, scaled with the pop, centred on the cap height
@@ -265,14 +320,21 @@ def render(frame, spec, t, dur, fade=0.22):
                     _draw_text(dg, x + dx + 2, y + dy + 4, w, f2, st["track"] * sc, gcol + (int(255 * st["glow"][0] * wa),))
                     _draw_text(d, x + dx, y + dy, w, f2, st["track"] * sc, fill + (int(255 * wa),))
                 elif sc > 0.05:
-                    _draw_text(dg, x + 2, y + 4, w, lay["f"], st["track"], gcol + (int(255 * st["glow"][0] * wa),))
-                    _draw_text(d, x, y, w, lay["f"], st["track"], fill + (int(255 * wa),))
-            x += ww + lay["f"].getlength(" ") + st["track"]; wi += 1
+                    _draw_text(dg, x + 2, y + 4, w_draw, lay["f"], st["track"], gcol + (int(255 * st["glow"][0] * wa),))
+                    _draw_text(d, x, y, w_draw, lay["f"], st["track"], fill + (int(255 * wa),))
+            x += ww + lay["f"].getlength(" ") + st["track"]; wi += 1; ci += len(w) + 1
+    if anim == "slow_zoom":                            # whole overlay grows slowly (95% -> 102%) about its centre
+        s = 0.95 + 0.07 * float(np.clip(t / max(dur, 1e-3), 0, 1)); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        img, glow = (im.transform((W, H), Image.AFFINE, (1 / s, 0, cx - cx / s, 0, 1 / s, cy - cy / s), resample=Image.BICUBIC)
+                     for im in (img, glow))
+    elif anim == "blur_in":                            # comes into focus from a soft blur
+        r = 10 * (1 - float(ease(t / 0.45)))
+        if r > 0.3: img = img.filter(ImageFilter.GaussianBlur(r))
     out = frame.copy()
     if spec.get("scrim", 0) > 0:   # feathered local darkening, never a hard box
         m = np.zeros((H, W), np.float32)
         cv2.rectangle(m, (x0 - 40, int(y0 - 30)), (x1 + 40, int(y1 + 30)), 1.0, -1)
-        m = cv2.GaussianBlur(m, (0, 0), 45) * spec["scrim"] * a
+        m = cv2.GaussianBlur(m, (0, 0), 45) * spec["scrim"] * a_box
         out = out * (1 - m[..., None])
     if st["glow"][0] > 0:
         g = np.asarray(glow.filter(ImageFilter.GaussianBlur(st["glow"][1]))).astype(np.float32) / 255

@@ -6,3 +6,9 @@
 @font-face{font-family:'Playfair Display';src:url('PlayfairDisplay.ttf') format('truetype');font-weight:400 900;font-style:normal}
 @font-face{font-family:'Playfair Display';src:url('PlayfairDisplay-Italic.ttf') format('truetype');font-weight:400 900;font-style:italic}
 @font-face{font-family:'Patrick Hand';src:url('PatrickHand-Regular.ttf') format('truetype');font-weight:400;font-style:normal}
+/* Borrowed from Instagram Edits' font list (open-licence Google Fonts only, never the Instagram-branded fonts).
+   Latin only: no Vietnamese tones, no ₹; Koulen also lacks curly quotes, en/em dashes, ° and accented letters. */
+@font-face{font-family:'Instrument Serif';src:url('InstrumentSerif-Regular.ttf') format('truetype');font-weight:400;font-style:normal}
+@font-face{font-family:'Instrument Serif';src:url('InstrumentSerif-Italic.ttf') format('truetype');font-weight:400;font-style:italic}
+@font-face{font-family:'Koulen';src:url('Koulen-Regular.ttf') format('truetype');font-weight:400;font-style:normal}
+@font-face{font-family:'Archivo Black';src:url('ArchivoBlack-Regular.ttf') format('truetype');font-weight:400;font-style:normal}

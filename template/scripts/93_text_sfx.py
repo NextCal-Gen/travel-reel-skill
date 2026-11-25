@@ -3,14 +3,16 @@ SFX are OFF by default (user rule): the sfx column and sfx_cues.csv are ignored 
 and --sfx is used only when the user specifically asked for sound effects.
 Generic: all trip data lives in two CSVs (no code edits per trip).
 
-assets/overlays.csv   t_in,t_out,style,text,kicker,accent_words,sfx[,zone]
-    style        title | clean | editorial | location | chip | kinetic   (lib_text.STYLES)
+assets/overlays.csv   t_in,t_out,style,text,kicker,accent_words,sfx[,zone][,anim]
+    style        title | clean | editorial | location | chip | kinetic | serif_italic | hook | headline   (lib_text.STYLES)
     text         copy rules: emoji only where they add meaning, NO colons (use " - " if a break is needed),
                  facts only from the user or strong sources (assets/research.md)
     kicker       small line above an editorial title (optional)
     accent_words words drawn in the accent colour, separated by | (optional)
     sfx          pop | tick | pin | whoosh | rise | thud | ticks (one tick per word, kinetic) | empty
     zone         optional: caption zone centre(s) as fraction of height, '|'-separated (default: lib_text.ZONES)
+    anim         optional: fade_rise | word_pop | slide_up | step_fade | typewriter | slow_zoom | blur_in
+                 (lib_text.ANIMS; empty = fade_rise, or word_pop for kinetic)
 assets/sfx_cues.csv   t,sound,gain    extra cues not tied to text (camera turns, cuts). Optional.
 
 Placement and colours are chosen per overlay by lib_text.choose() from 3 frames of the timeline
@@ -41,6 +43,7 @@ for r in ov:
     r["t_in"], r["t_out"] = float(r["t_in"]), float(r["t_out"])
     assert ":" not in r["text"] and ":" not in r.get("kicker", ""), f"no colons in caption copy: {r['text']!r}"
     assert r["style"] in T.STYLES, r["style"]
+    assert not r.get("anim") or r["anim"] in T.ANIMS, f"anim {r['anim']!r} not in {T.ANIMS}"
 dur_tl = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
                               capture_output=True, text=True).stdout)
 
@@ -61,8 +64,10 @@ for r in ov:
         sp = T.choose(frs, r["text"], r["style"])
     if r.get("kicker"): sp["kicker"] = r["kicker"]
     if r.get("accent_words"): sp["accent_words"] = r["accent_words"].split("|")
+    if r.get("anim"): sp["anim"] = r["anim"]
     specs.append(sp)
-    rep.append(dict(t_in=a, t_out=b, style=r["style"], text=r["text"], zone_y=sp["zone"], color=sp["kind"],
+    rep.append(dict(t_in=a, t_out=b, style=r["style"], anim=r.get("anim") or "", font=sp["layout"]["st"]["font"],
+                    text=r["text"], zone_y=sp["zone"], color=sp["kind"],
                     color_rgb=[round(float(c), 3) for c in sp["color"]], worst_contrast=round(float(sp["contrast"]), 2),
                     scrim=round(float(sp["scrim"]), 2), shown_s=round(b - a, 2), min_1_5s=(b - a) >= 1.5))
 with open(os.path.join(ROOT, "assets", "overlay_report.csv"), "w", newline="", encoding="utf-8") as fh:
