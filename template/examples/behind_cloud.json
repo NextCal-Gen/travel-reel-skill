@@ -1,0 +1,61 @@
+{
+ "font": "archivo_black",
+ "rows": [
+  {
+   "text": "out of office",
+   "lines": [
+    "OUT OF",
+    "OFFICE"
+   ],
+   "t_in": 0.3,
+   "t_out": 3.0,
+   "color": "#0B0B0C",
+   "max_w": 900,
+   "cap_max": 96,
+   "lh": 1.28,
+   "track": 0.03,
+   "rest": [
+    [
+     0.0,
+     835
+    ],
+    [
+     3.0,
+     835
+    ]
+   ],
+   "rise": 130,
+   "rise_s": 1.8,
+   "fade_in": 0.9,
+   "fade_out": 0.4,
+   "occlude_below": 800,
+   "board_t": 1.8,
+   "ease": "smooth"
+  },
+  {
+   "text": "out of reach too",
+   "lines": [
+    "OUT OF",
+    "REACH TOO"
+   ],
+   "t_in": 3.7,
+   "t_out": 9.5,
+   "color": "#F2F8FF",
+   "max_w": 900,
+   "cap_max": 120,
+   "lh": 1.28,
+   "track": 0.03,
+   "rest": "auto",
+   "rise": 160,
+   "rise_s": 2.2,
+   "fade_in": 1.0,
+   "fade_out": 0.45,
+   "occlude_below": 0,
+   "board_t": 7.0,
+   "tuck": 14,
+   "auto_ymin": 400,
+   "auto_smooth_s": 0.5,
+   "ease": "smooth"
+  }
+ ]
+}

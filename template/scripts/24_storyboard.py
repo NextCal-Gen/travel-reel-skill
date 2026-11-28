@@ -13,6 +13,8 @@ luts = {n: read_cube(os.path.join(LK, n + ".cube")) for n in ("base_insta360", "
 TW, TH = 270, 480
 cols = []
 for s in load_edl():
+    if s["kind"] == "graphic":
+        continue          # generated inserts (map, intro plate) have no proxy
     tiles = []
     for rel in (0.05, s["dur"] / 2, s["dur"] - 0.05):
         t = s["tin"] + rel

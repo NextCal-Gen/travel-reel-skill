@@ -79,6 +79,11 @@ follow the normal research rules. Copy rules from `CLAUDE.md` apply (no colons: 
    Also offer the entry animation: `step_fade` (calm, default), `slide_up`, `flip_in`, `typewriter`
    (short lines only; pairs with `typewriter_mono`), `fade_rise`, `blur_in`; and the exit: `drift_out`
    (words rise and blur away over the last 0.7 s, a clean lead into the loop) or the default `fade`.
+   **When a text shot has blue sky and white cloud, also offer text behind the clouds** (`97_behind_cloud.py`,
+   SKILL.md Phase 8): bold caps that rise slowly out of the cloud and stay tucked behind it. Approved on the
+   airplane reel (Archivo Black; black on the light take-off sky, near-white above the clouds; slow smooth
+   rise). Its own board (`--board`) replaces the font board for that line. For a two-beat line it shows the
+   beats one at a time (part 1 rises, leaves, then part 2), one per shot, each colour picked for its sky.
 6. **Text:** one row in `assets/overlays.csv` (two for a two-beat line): on screen from 0.3 s, the first
    words readable by about 0.5 s, gone about 0.7 s before the end (before the loop dissolve); chosen
    `style`, `anim` and `exit`. Run `93_text_sfx.py <ver> --board`,

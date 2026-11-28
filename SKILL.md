@@ -388,6 +388,26 @@ reel, and only on 360 shots (flat shots have no known camera path).
    would leave the safe zone, warns when it is readable for under 1 s, and adds it to
    `assets/motion_plan.json`. Then `70_motion.py composite` as usual. Text follows the CLAUDE.md language.
 
+**Text behind the clouds** (`97_behind_cloud.py`; approved by the user on the airplane mood reel, Nov 2026,
+and asked for in the skill): bold caps that rise slowly out of a cloud and stay tucked behind its edge. Offer
+it whenever a text shot has a **blue sky with bright white cloud** (window seat above the clouds, cumulus
+over a landscape, a cloud bank on a hill); never on overcast or white skies, where the whole sky reads as
+cloud. Flat shots only (no 360 path needed: the occlusion comes from the footage).
+1. Per frame, a cloud matte from the footage (OKLab: bright and near-neutral; blue sky has chroma > 0.06);
+   the letters are drawn only where it says sky, so the cloud (and a white wing) stays in front of them.
+2. Spec in `assets/behind_cloud.json` (example `template/examples/behind_cloud.json`): per row the lines in
+   caps, colour (black or deep ink on light low-altitude sky, near-white on deep-blue high sky), `rise`
+   px over `rise_s` with `"ease": "smooth"` (the slow, soft rise that was approved: 1.8-2.2 s, fade-in about
+   1 s), and the rest position: `"auto"` (tracks the highest cloud point under the last line every frame,
+   smoothed, + a `tuck` of about 14 px) whenever the cloud edge moves, or fixed `[[t, y]]` for a steady band
+   with `occlude_below` so letters sit in front of the cloud above them.
+3. `97_behind_cloud.py <ver> --board` shows every row in six bold caps fonts (Futura Bold, Futura Condensed
+   ExtraBold, Archivo Black, Koulen, Montserrat Black, Avenir Next Heavy): the user picks (Archivo Black
+   on the first reel). Then the full render writes `work/timeline_text.mov` and the preview, and prints a
+   legibility line per row (% of the text hidden by cloud once risen; the approved look is 1-2 %, it warns
+   above 8 %). View frames through each rise anyway (0.15-0.3 s apart), not only the board stills.
+4. It replaces `93_text_sfx.py` for that reel: running both overwrites one with the other (pitfall 19).
+
 **3D rule:** 3D or spatial graphics only when they show place, distance or height (world labels, maps),
 at most one such moment per reel besides labels, and never footage pushed through a 3D or browser renderer
 (colour pipeline).
@@ -515,3 +535,17 @@ extras, QC results (only checks that actually ran), source limitations, caption 
     with yaw and pitch in the keyframe signs as written. Measured on marker footage: 0.8 px mean error;
     the other order is off by tens of pixels. `71_world_labels.py` uses this; anything else that maps
     360 directions to the rendered frame must too.
+23. **A median-side contrast test passes dark text on mixed backgrounds.** `choose()` once tested a colour
+    only against the bright side when its luminance sat above the pooled median: navy at lum 0.030 vs
+    median 0.029 reported 6.9:1 but was ~1.4:1 on the deep-blue sky behind it. Test against both the
+    5th and 95th percentile (`min(contrast(lt, hi), contrast(lt, lo))`); trust the font board only after that.
+24. **Text behind a moving cloud needs a tracked rest position.** A hand-set path tucked the lower line
+    40 px behind a growing cumulus and hid whole words ("AIRPL…", "MO E") for seconds, and a soft cloud
+    matte let thin wisps half-erase letters. `97_behind_cloud.py` uses `"rest": "auto"` (baseline = highest
+    cloud point under the line + 14 px, smoothed) and a firmed matte; its legibility report catches both.
+25. **Look 2 crushes high-altitude sky.** Above the clouds the sky is already deep blue: Look 2 darkened it
+    further (OKLab L 0.28 → 0.23, which the user read as "over-saturated") and squeezed the cloud whites
+    (p99 0.90 → 0.88) until a white wing merged with the cloud. What fixed it for that shot: Look 2 at 45 %
+    strength + a highlight-contrast curve around L 0.82 + chroma ×0.9, built as one LUT and set per shot
+    with `LOOK_OVERRIDE` in `30_render_shot.py`. Measure sky L and cloud p99 against the base-only render
+    before blaming saturation.

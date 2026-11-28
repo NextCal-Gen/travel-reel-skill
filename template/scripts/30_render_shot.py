@@ -20,6 +20,7 @@ RIFE_MODEL_DIR = os.environ.get("RIFE_MODEL_DIR", os.path.dirname(RIFE))
 REPAIR_LUT = {"S02": "repair_S02_dehaze.cube", "S06": "repair_S06_exposure.cube"}
 FINISH_LUT = {"S02": "finish_S02_sand.cube"}   # Phase 10 trims, applied after the look (71_finishing_trims.py)
 LOOK = "look2_warm_cinematic.cube"
+LOOK_OVERRIDE = {}   # shot -> LUT used INSTEAD of LOOK for that shot (e.g. a weaker look on high-altitude sky, SKILL.md pitfall 25)
 inv = inventory()
 FPS = 30
 
@@ -67,7 +68,7 @@ def cmd_file(s, src_fps, kind, src_w=None, src_h=None):
 
 def grade_chain(s, row):
     base = "base_insta360.cube" if s["kind"] == "360" else "base_samsung.cube"
-    luts = (([REPAIR_LUT[s["id"]]] if s["id"] in REPAIR_LUT else []) + [base, LOOK]
+    luts = (([REPAIR_LUT[s["id"]]] if s["id"] in REPAIR_LUT else []) + [base, LOOK_OVERRIDE.get(s["id"], LOOK)]
             + ([FINISH_LUT[s["id"]]] if s["id"] in FINISH_LUT else []))
     return ",".join(f"lut3d=file={LK}/{l}:interp=tetrahedral" for l in luts)
 
