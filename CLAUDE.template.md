@@ -47,7 +47,8 @@ add one menu round after the catalogue (skipped when `Reel menu: auto`).
 
 ## Preferences
 - Keep 360 clips natural: no extra 360 effects unless chosen at kickoff.
-- If I pick on-screen text: also export a **clean version** without it.
+- If I pick on-screen text: also export a **clean version** without it, unless a standing default limits
+  the export set (SKILL.md Phase 12).
 - **No automated scans for passers-by.** Pick framings away from the camera holder; I review the rough
   cut myself before final approval. One exception: a **holder check** on the rough cut (near-person
   detections only, listed as timestamps for me to look at; never auto-edited).
@@ -73,7 +74,8 @@ add one menu round after the catalogue (skipped when `Reel menu: auto`).
   `Autopilot: finals` for this project.
 - Never claim a check was done unless it actually ran. Report source limitations honestly.
 - No voiceover, no music, no logos, no copyrighted reference footage.
-- No burned-in text unless I opted in at kickoff (captions, map labels); then also export a clean version.
+- No burned-in text unless I opted in at kickoff (captions, map labels); then also export a clean version,
+  unless a standing default limits the export set.
 - On-screen facts only from me or from strong sources in `assets/research.md`.
 - No GPS or device metadata in any deliverable; a hidden location must not leak through captions, map
   labels, fact cards or readable signs.

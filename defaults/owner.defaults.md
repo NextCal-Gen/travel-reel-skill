@@ -9,3 +9,8 @@
 - **Look: Look 2 "warm cinematic"** (approved on the Kanakapura reel). Reuse it; don't build look
   candidates or stop at the look gate. Re-measure the camera match only when a re-measure trigger fires
   (new camera model or measured colour drift; SKILL.md Phase 4). A new look only if I ask.
+- **Mood / quote reels:** 10 s, Look 2 only (no extra darker or "punchy" grade; rejected 2026-11-27).
+  Pick the font from the font board every time; Instrument Serif italic didn't look right on the first demo.
+- **Exports: the final MP4 only** (`outputs/travel_reel_FINAL.mp4`). The clean version (no text), the 10-bit
+  ProRes masters, the Resolve/OTIO timeline and any other deliverable only when I ask for them (2026-11-29).
+  The final report still gets written.
