@@ -20,7 +20,18 @@ def is360(row):
 def input_transform(row):
     """ffmpeg filter prefix that puts a clip into the working space:
     SDR Rec.709 / BT.1886 (gamma 2.4) with the *correct* range interpretation.
-    No colour transform is needed for any clip in this set (all SDR, no Log)."""
+    SDR clips need no colour transform, only the right range. HLG (iPhone HDR) is tone-mapped below.
+    Log profiles are not handled here (official LUT, SKILL.md Phase 2)."""
+    if row.get("transfer") == "arib-std-b67":
+        # iPhone HDR (Dolby Vision 8.4 on an HLG base): tone map BT.2020 HLG -> BT.709 SDR (BT.1886) with
+        # libplacebo, out as limited-range 10-bit BT.709 so every later step treats it as normal SDR
+        # (range_of() must then say 'limited', which the HLG tag already does).
+        # spline, not bt.2390: on the chai reel (iPhone 16 Pro, 2026-11-29) bt.2390 put median luma at
+        # 0.59-0.70 with 9-23% of pixels >= 0.90 (sky, hills blown; Look 2's shoulder then flattened them);
+        # spline gave median 0.41-0.52 with 0.01-0.04% clipped. SKILL.md pitfall "iPhone HLG tone map".
+        return ("libplacebo=tonemapping=spline:colorspace=bt709:color_primaries=bt709:color_trc=bt709:"
+                "range=tv:format=yuv420p10le:w=iw:h=ih,"
+                "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709")
     rng = "pc" if row["range"].startswith("full") else "tv"
     # 1) explicit value-preserving relabel to yuv420p. Without it, a yuvj420p source (clip 003)
     #    gets an auto-inserted full->limited squeeze before zscale, which then squeezes again
@@ -28,6 +39,18 @@ def input_transform(row):
     # 2) setparams overrides wrong container tags before any conversion happens.
     return (f"scale=in_range={rng}:out_range={rng}:flags=neighbor,format=yuv420p,"
             f"setparams=range={rng}:color_primaries=bt709:color_trc=bt709:colorspace=bt709")
+
+
+# Camera-match LUTs (Phase 4, 15_build_luts.py) in assets/looks/, keyed by a substring of the inventory
+# `camera` column. A camera with no entry gets NO base LUT: its input transform already lands in neutral
+# BT.709 and the look goes on directly (e.g. iPhone HLG, tone-mapped by input_transform). Add an entry
+# when 14/15 measure a new camera (SKILL.md Phase 4 re-measure triggers).
+BASE_LUT = {"Insta360": "base_insta360.cube", "Samsung": "base_samsung.cube"}
+
+
+def base_lut(row):
+    """File name of the clip's camera-match LUT, or None when no bundled match exists for its camera."""
+    return next((lut for key, lut in BASE_LUT.items() if key.lower() in row["camera"].lower()), None)
 
 
 def range_of(row):

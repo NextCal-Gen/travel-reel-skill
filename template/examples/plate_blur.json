@@ -1,0 +1,9 @@
+{
+  "_doc": "35_plate_blur.py keyframes. Per shot id: regions with keys [frame, x0, y0, x1, y1] in output px (1080x1920), linear between keys. hold_end keeps the last box to the end of the shot. Optional: down (8), sigma (6), feather (12). Example: a car plate entering from the right edge at frame 52 and staying to the end (chai reel, 2026-11-29).",
+  "S02": [
+    {"note": "car number plate, runs off the right edge", "hold_end": true,
+     "keys": [[52, 1064, 911, 1080, 979], [60, 1050, 912, 1080, 980], [75, 1036, 916, 1080, 984],
+              [90, 1021, 916, 1080, 984], [105, 1016, 921, 1080, 989], [120, 1001, 926, 1080, 994],
+              [135, 996, 931, 1080, 999], [150, 986, 936, 1080, 1004], [173, 981, 929, 1080, 997]]}
+  ]
+}

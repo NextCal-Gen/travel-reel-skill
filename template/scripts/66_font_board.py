@@ -4,11 +4,14 @@ lib_text.choose() exactly as 93_text_sfx.py will use them (calm zone, colours fr
 the text, worst-frame contrast), sampled over the span the line will be on screen.
 
 Usage: 66_font_board.py "<the line>" [--src work/timeline_prores.mov] [--styles minimal,spaced_caps,...]
-                        [--span T_IN,T_OUT]
+                        [--span T_IN,T_OUT] [--zone 0.62|0.70]
   --src     the assembled timeline WITHOUT text (default work/timeline_prores.mov from 60_assemble.py)
   --styles  comma list from lib_text.STYLES (default: minimal, bold_sans, spaced_caps, geometric, hand,
             typewriter_mono, editorial, clean, headline, serif_italic, title, hook)
   --span    when the line is on screen (default 0.4 s to 0.6 s before the end)
+  --zone    caption zone centre(s) as fraction of height, '|'-separated, best scoring wins (default:
+            lib_text.ZONES). Same meaning as the `zone` column of overlays.csv in 93_text_sfx.py: use it
+            when the default zones land on the subject, and copy the value into overlays.csv.
 Outputs: assets/font_board.jpg (3 per row, the style name in the corner), assets/font_board.csv"""
 import csv, os, subprocess, sys
 import cv2, numpy as np
@@ -16,7 +19,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from lib_reel import ROOT, to_rgb
 import lib_text as T
 
-_opt = {"--src", "--styles", "--span"}
+_opt = {"--src", "--styles", "--span", "--zone"}
 args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in _opt]
 if not args: sys.exit(__doc__)
 text = args[0]
@@ -40,7 +43,11 @@ def grab(t):
 frs = [grab(t_in + (t_out - t_in) * f) for f in (0.15, 0.5, 0.85)]
 tiles, rows = [], []
 for k, style in enumerate(styles):
-    sp = T.choose(frs, text, style)
+    if "--zone" in sys.argv:   # same rule as 93_text_sfx.py: best score wins, scrim fallbacks (no score) last
+        sp = min((T.choose(frs, text, style, zone=float(z)) for z in opt("--zone", "").split("|")),
+                 key=lambda c: c.get("score", 1e6 + c["texture"]))
+    else:
+        sp = T.choose(frs, text, style)
     bg = frs[k % 3]                                     # spread the tiles over the three sample frames
     im = T.render(bg, sp, 1.0, 3.0)                     # at rest, fully faded in
     tile = cv2.resize((np.clip(im, 0, 1) * 255).astype(np.uint8), (360, 640), interpolation=cv2.INTER_AREA)[..., ::-1].copy()

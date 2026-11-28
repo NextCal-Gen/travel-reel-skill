@@ -136,7 +136,8 @@ For every file in `raw/`:
    primaries/transfer/matrix, HDR / DV side data, spherical metadata, audio, gyro presence.
 2. **Measure the range:** signalstats on raw code values. **Insta360 Studio exports are
    full-range data tagged limited (tv)**; trusting the tag clips 20–45% of sky pixels. Some
-   exports are `yuvj420p` (tagged pc). Record the measured range, not the tag.
+   exports are `yuvj420p` (tagged pc). Record the measured range, not the tag. 10-bit sources report
+   0–1023 code values; `04_verify_range_vfr.py` scales them to 8-bit (`bit_scale`) before the 12/240 test.
 3. **Visual check:** extract 6–9 frames spread across the clip, view them, and classify:
    - A. 360° equirectangular (true spherical, poles stretched, horizon wraps)
    - B. Flat standard footage
@@ -178,7 +179,10 @@ zones) before grouping is trusted.
 Convert every clip into one working space (Rec.709 / BT.1886) using source-specific transforms:
 
 - **Apple Log:** Apple's official LUT, or a colour-science/OCIO transform. Only when confirmed.
-- **iPhone HDR / Dolby Vision (HLG base):** HLG → SDR tone map with libplacebo or zscale + tonemap.
+- **iPhone HDR / Dolby Vision (HLG base):** HLG → SDR tone map with libplacebo `tonemapping=spline`
+  (not bt.2390, which overexposes iPhone footage: pitfall 26), output limited-range 10-bit BT.709 and
+  re-tagged with `setparams`. Built into `lib_reel.input_transform` for any clip with transfer
+  `arib-std-b67`; nothing to edit per trip.
 - **Samsung Log:** Samsung's official LUT. **DJI D-Log vs D-Log M:** the matching DJI LUT; never swap.
 - **HDR10/PQ:** PQ → SDR with libplacebo (bt.2390 or similar), never a plain clip.
 - **SDR:** no colour transform, but the **range** must be right (see pitfalls 1–2).
@@ -205,7 +209,7 @@ Measure on the views the reel will actually show (9:16 rectilinear views for 360
 | Noise | Immerkaer sigma > 3.0 | temporal denoise before grading |
 | White balance cast | **clip-wide** cast on large sunlit neutrals (asphalt, paving, concrete) | WB correction |
 | Shake | residual motion jitter > 1.2 px | Gyroflow if gyro data exists, else vidstab; if ffmpeg lacks vidstab, `34_stabilize.py <id> [--sigma=S]` (flat shots, needs zoom headroom: max offset ≤ crop margin) |
-| Needs motion blur | flow > 4 px/frame and still crisp | 60p: blend frame pairs; virtual 360 yaw moves: horizontal equirect blur (pitfall 7) |
+| Needs motion blur | flow > 4 px/frame and still crisp | 60p: blend frame pairs (`blend2`); 120p at real speed: tapered 4-frame blend (`blend4w`, 1 2 2 1); virtual 360 yaw moves: horizontal equirect blur (pitfall 7) |
 | Ultra-wide distortion | bent straight lines near the edges | lens correction only if a profile exists |
 | 8-bit banding risk | smooth skies on 8-bit sources (nearly always) | global: no strong sky secondaries; grain + dither at export |
 
@@ -217,7 +221,10 @@ Log every trigger, the visual confirmation and the decision in `assets/repairs.c
 (`assets/looks/look2_warm_cinematic.cube`, copied from `template/looks/` by `--init-project`
 together with the Insta360/Samsung camera-match LUTs; built by `scripts/15_build_luts.py`). Skip steps 2 and 4 and Gate 2. Still do step 1 (camera match)
 when a re-measure trigger fires, then verify step 3. **Re-measure triggers:**
-- a camera model not covered by the bundled `base_<camera>.cube` LUTs, or
+- a camera model not covered by the bundled `base_<camera>.cube` LUTs (exception: a single-camera reel
+  can skip the match, since there is nothing to match against. `lib_reel.base_lut()` gives a camera with no
+  entry in `BASE_LUT` no base LUT, so the look goes straight onto its neutral input transform. Verified
+  on the chai reel, iPhone HLG only. Mixed cameras: measure, then add the new `base_<camera>.cube` to `BASE_LUT`), or
 - this trip's region stats (the `regions()` measure from `14_camera_match_measure.py`: clear sky,
   green, dark stone; median over sampled frames per camera, after the input transform) differ from
   that camera's `*_all` entry in `assets/looks/camera_match_stats_kanakapura.json` by ΔE76 > 6 in any
@@ -275,7 +282,13 @@ rough cut instead. Otherwise:
 - **360:** v360 rectilinear at the source's native pixels per degree (h_fov 68–80 at 1080 wide for 5.7K).
   Eased moves, one continuous virtual move over extra cuts, no extra 360 effects unless chosen.
 - **Flat:** subject-aware 9:16 crop; up to the source/1080 ratio (2× for 4K) without upscaling.
-- **Frame rate:** 30 fps; 60p sources decimate; don't slow native slow-mo twice.
+- **Frame rate:** 30 fps; 60p sources decimate; don't slow native slow-mo twice. High-frame-rate slow-mo
+  (iPhone 120/240 fps): set `slow` on the shot in `23_edl.py` (120p → `slow=4`: one source frame per output
+  frame). `tin`/`tout` stay source seconds; `dur` and keyframe times are output seconds. The same 120p clip at
+  real speed: `slow=1`, `nd="blend4w"` when it needs motion blur.
+- **Readable plates / signs / a face that must go:** `35_plate_blur.py <id>` blurs keyframed boxes on the
+  rendered shot (YUV planes, streamed). Keys go in `assets/plate_blur.json` (example in `template/examples/`),
+  read off `35_plate_blur.py <id> --grid`. It is a manual tool, not a scan; log it in the shot's `repairs`.
 
 ## Phase 7: Audio
 
@@ -552,3 +565,8 @@ extras, QC results (only checks that actually ran), source limitations, caption 
     strength + a highlight-contrast curve around L 0.82 + chroma ×0.9, built as one LUT and set per shot
     with `LOOK_OVERRIDE` in `30_render_shot.py`. Measure sky L and cloud p99 against the base-only render
     before blaming saturation.
+26. **iPhone HLG tone-mapped with libplacebo bt.2390 came out overexposed.** On iPhone 16 Pro HLG / Dolby
+    Vision 8.4 clips (chai reel, 2026-11-29) bt.2390 put median luma at 0.59–0.70 with 9–23 % of pixels at
+    ≥ 0.90. Sky and hills were blown, and Look 2's shoulder then flattened them. `tonemapping=spline` gave median
+    0.41–0.52 with 0.01–0.04 % clipped. `lib_reel.input_transform` uses spline. Keep bt.2390 for HDR10/PQ only
+    until it is measured on such footage too.

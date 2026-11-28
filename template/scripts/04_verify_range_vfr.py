@@ -7,7 +7,7 @@ import csv, glob, json, os, subprocess, statistics
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rows = []
-for path in sorted(glob.glob(os.path.join(ROOT, "raw", "*.mp4"))):
+for path in sorted(p for p in glob.glob(os.path.join(ROOT, "raw", "*")) if p.lower().endswith((".mp4", ".mov"))):
     name = os.path.basename(path)
     # --- range: signalstats on 1 frame every ~0.5 s, raw decoded values (no scaling)
     out = subprocess.run(
@@ -30,7 +30,9 @@ for path in sorted(glob.glob(os.path.join(ROOT, "raw", "*.mp4"))):
         "file": name,
         "Ymin_min": min(ymin), "Ymin_p50": statistics.median(ymin),
         "Ymax_max": max(ymax), "Ymax_p50": statistics.median(ymax),
-        "uses_full_range": (min(ymin) < 12 or max(ymax) > 240),
+        # signalstats reports native code values: 0-1023 on 10-bit sources -> compare on the 8-bit scale
+        "bit_scale": (sc := 4.0 if max(ymax) > 255 else 1.0),
+        "uses_full_range": (min(ymin) / sc < 12 or max(ymax) / sc > 240),
         "frame_dur_median_ms": round(med * 1000, 3),
         "frame_dur_min_ms": round(min(d) * 1000, 3), "frame_dur_max_ms": round(max(d) * 1000, 3),
         "irregular_frames": irregular, "frames_checked": len(d),

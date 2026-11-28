@@ -12,6 +12,9 @@ def load_edl():
     for r in rows:
         r["tin"], r["tout"], r["dur"] = float(r["tin"]), float(r["tout"]), float(r["dur"])
         r["kf"] = json.loads(r["keyframes"])
+        # slow > 1: high-frame-rate source played one source frame per output frame (120p at 30 fps = 4).
+        # tin/tout stay SOURCE seconds; dur and keyframe times are OUTPUT seconds. Missing column = 1.
+        r["slow"] = float(r.get("slow") or 1)
     return rows
 
 

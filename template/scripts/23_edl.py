@@ -4,6 +4,9 @@ Keyframes are relative to the shot's in-point.
   flat : kf = [[t, zoom, cx, cy], ...]          (zoom >= 1 on the native 9:16 frame; centre as 0..1)
 Moves between keyframes use smoothstep easing.
 nd: none | rot_blur (virtual yaw spins: exact horizontal equirect blur) | blend2 (60p sources: average frame pairs -> ~180deg shutter at 30p) | rife_blend (30p sources)
+    | blend4w (120p at real speed: tapered 4-frame average 1 2 2 1)
+slow (optional, default 1): high-frame-rate slow-mo, one source frame per output frame (120p -> slow=4).
+    tin/tout are SOURCE seconds; dur and keyframe times are OUTPUT seconds (dur = (tout - tin) * slow).
 Selection evidence: assets/direction_sheets/*.jpg, assets/person_map.csv, assets/repairs.csv."""
 import csv, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -54,7 +57,8 @@ SHOTS = [
 
 rows = []
 for s in SHOTS:
-    rows.append(dict(id=s["id"], clip=s["clip"], tin=s["tin"], tout=s["tout"], dur=round(s["tout"] - s["tin"], 3),
+    rows.append(dict(id=s["id"], clip=s["clip"], tin=s["tin"], tout=s["tout"], slow=s.get("slow", 1),
+                     dur=round((s["tout"] - s["tin"]) * s.get("slow", 1), 3),
                      kind=s.get("kind") or ("360" if s["clip"].startswith("VID") else "flat"), keyframes=json.dumps(s["kf"]),
                      nd=s["nd"], repairs=";".join(s["repairs"]), role=s["role"], privacy=s["privacy"]))
 with open(os.path.join(ROOT, "assets", "edl.csv"), "w", newline="") as fh:
