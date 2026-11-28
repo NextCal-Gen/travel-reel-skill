@@ -70,8 +70,9 @@ for clip in clips:
             add(r, "needs_ND", f(r, "flow_px"), f"flow>{TH['nd_flow']}px & lapvar>{TH['nd_lap']}",
                 "ND emulation (60p sources: blend frame pairs; 30p sources: RIFE 2x then blend)",
                 f"lapvar={f(r, 'lapvar_motion'):.0f}")
-add(None, "banding_risk", None, "all sources 8-bit; smooth sky in 50/51 views",
-    "GLOBAL: no sky secondaries, fine grain before final 8-bit encode", "smooth_sky_pct median 33%", status="global")
+_sky = [f(r, "smooth_sky_pct") for r in d]
+add(None, "banding_risk", None, f"all sources 8-bit; smooth sky >{15}% in {sum(x > 15 for x in _sky)}/{len(_sky)} views",
+    "GLOBAL: no sky secondaries, fine grain before final 8-bit encode", f"smooth_sky_pct median {np.median(_sky):.0f}%", status="global")
 add(None, "lens_distortion", None, "n/a", "none",
     "360 views are rectilinear by construction; Samsung main lens already corrected in-camera; no profile needed", status="not applicable")
 

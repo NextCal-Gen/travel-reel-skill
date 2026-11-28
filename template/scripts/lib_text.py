@@ -247,7 +247,8 @@ def choose(frames, text, style, zone=None):
         cands, accent, info = local_colors(bg)
         for rank, (kind, col) in enumerate(cands):
             lt = float(rel_lum(col))
-            cr = contrast(lt, hi) if lt > np.median(L) else contrast(lt, lo)   # worst case against the brightest/darkest bg
+            cr = min(contrast(lt, hi), contrast(lt, lo))   # worst case against BOTH the brightest and darkest bg (a median
+            # test picked the wrong side on mixed backgrounds: navy at lum 0.030 vs median 0.029 passed as 6.9:1 on deep-blue sky)
             if cr >= thr:
                 score = tex + rank * 6.0        # calm area first, then harmony order
                 if best is None or score < best["score"]:
