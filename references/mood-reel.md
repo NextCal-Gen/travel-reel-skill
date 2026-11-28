@@ -88,7 +88,7 @@ follow the normal research rules. Copy rules from `CLAUDE.md` apply (no colons: 
    words readable by about 0.5 s, gone about 0.7 s before the end (before the loop dissolve); chosen
    `style`, `anim` and `exit`. Run `93_text_sfx.py <ver> --board`,
    then the full render.
-7. **Rough cut gate (🛑), then final export** (`80_export.py`) **plus the clean version** (no text),
+7. **Rough cut gate (🛑), then final export** (`80_export.py`) **plus the clean version** (no text; unless the standing defaults limit exports, Phase 12),
    as for any reel with text. Hand-off: the user adds the song in Edits and exports there at FHD,
    30 fps, SDR, High (`references/edits-tools.md` in the project, if present).
 

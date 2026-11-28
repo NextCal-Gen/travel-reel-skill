@@ -333,7 +333,7 @@ Hand) and `typewriter_mono` (Courier Prime) are shown with the others by `66_fon
   overlay), then the full render (`work/timeline_text.mov`, muted preview; `_sfx` preview only with `--sfx`).
   **Tests and experiments use `--out work/test_text.mov`**: the default output is the working copy the
   export and motion composite build on, and overwriting it for a test loses the approved version.
-Always also export a clean version.
+Also export a clean version, unless the standing defaults limit the export set (Phase 12).
 - **Location mode** (Phase 0.5 / reel.md): with hide or tag only, no place name in any overlay or
   map label and no identifying facts; flag readable signage at the storyboard step. With hide, write
   `assets/location_reply.md` for DM replies (`references/planning.md` P.4).
@@ -455,6 +455,9 @@ errors, loudness only if audio exists, 1 fps contact sheet review. About 0.03–
 black after x264 is codec ringing; raising the floor barely helps, so report it, don't chase it.
 
 ## Phase 12: Final export (after approval)
+
+**Export set:** the list below is the full set. When the `CLAUDE.md` standing defaults limit it (e.g. "final
+MP4 only"), export only that and make the rest (clean, masters, OTIO) on request; the final report is still written.
 
 - `outputs/travel_reel_FINAL.mp4`: libx264 High `-preset slow -crf 16 -maxrate 25M -bufsize 50M`,
   yuv420p, 1080×1920, CFR 30, BT.709 tagged, `+faststart`; **no audio track** by default;
