@@ -1,11 +1,16 @@
 """On-screen text design system (v8). No boxes by default.
- - STYLES: title, clean, editorial, location, chip, kinetic (macOS system fonts), plus serif_italic, hook,
-   headline (open-licence fonts bundled in the skill's template/motion/assets/fonts, picked from Instagram
-   Edits' font list; Instagram-branded fonts are never used). A style whose font lacks a glyph in the copy
-   falls back to its `fallback` system font for that overlay (printed, never silent).
+ - STYLES: title, clean, editorial, location, chip, kinetic (macOS system fonts); quote candidates
+   minimal, spaced_caps, geometric, hand (66_font_board.py shows them side by side); plus serif_italic,
+   hook, headline (open-licence fonts bundled in the skill's template/motion/assets/fonts, picked from
+   Instagram Edits' font list; Instagram-branded fonts are never used). A style whose font lacks a
+   glyph in the copy falls back to its `fallback` system font for that overlay (printed, never silent).
  - ANIMS (overlays.csv `anim`, optional): fade_rise (default), word_pop (kinetic default), slide_up,
-   step_fade, typewriter, slow_zoom, blur_in. The last five are modelled on Edits' text animations
-   (Slide Up, Step Fade, Typewriter, Slow Zoom, Ghosted Fade In); every one fades out the same way.
+   step_fade, typewriter, slow_zoom, blur_in (modelled on Edits' Slide Up, Step Fade, Typewriter, Slow Zoom,
+   Ghosted Fade In), flip_in (words flip down from a top hinge).
+ - EXITS (overlays.csv `exit`, optional): fade (default) | drift_out (words rise, fade and blur away in turn
+   over the last 0.7 s; good before a mood reel's loop). Own implementations of ideas seen in public
+   caption-style repos; no code copied.
+ - More quote candidates: bold_sans (Montserrat Bold), typewriter_mono (Courier Prime).
  - choose_zone(): calmest area of the shot (low texture, stable over time) inside the Instagram safe area.
  - choose_colors(): palette-derived text + accent colours that pass worst-frame WCAG contrast
    (4.5:1 body, 3:1 large >= 64 px bold), preferring harmonious tints over plain white; a feathered
@@ -30,6 +35,11 @@ F.update({"instrument": os.path.join(FONT_DIR, "InstrumentSerif-Regular.ttf"),
           "instrument_it": os.path.join(FONT_DIR, "InstrumentSerif-Italic.ttf"),
           "koulen": os.path.join(FONT_DIR, "Koulen-Regular.ttf"),
           "archivo": os.path.join(FONT_DIR, "ArchivoBlack-Regular.ttf")})
+F.update({"patrick": os.path.join(FONT_DIR, "PatrickHand-Regular.ttf"),
+          "montserrat_bold": os.path.join(FONT_DIR, "Montserrat-Variable.ttf"),   # variable font: instance set in FVAR
+          "courier": os.path.join(FONT_DIR, "CourierPrime-Regular.ttf")})
+FVAR = {"montserrat_bold": "Bold"}                 # named instance of a variable font (Pillow set_variation_by_name)
+LH_MONTSERRAT, LH_COURIER = 1.02, 1.10             # ~1.25x size line pitch (ascent + descent: 1.23x / 1.14x size)
 STYLES = {
     # font, index, size, tracking(px), upper, line_h, align, glow(alpha, blur), large_text
     "title":     dict(font="futura", idx=2, size=104, track=-1, upper=False, lh=1.02, align="center", glow=(0.32, 18), large=True),
@@ -47,8 +57,20 @@ STYLES = {
                       fallback=dict(font="futura", idx=2, size=104, track=0, lh=1.02)),
     "headline":  dict(font="archivo", idx=0, size=80, track=0,  upper=False, lh=1.04, align="center", glow=(0.30, 14), large=True,
                       fallback=dict(font="futura", idx=2, lh=1.02)),
+    # quote / mood-reel candidates (shown side by side by 66_font_board.py; the user picks, never assumed).
+    # Line pitch ~1.25x size (these fonts' ascent + descent is ~1.35x size); spaced_caps is airier on purpose.
+    "minimal":   dict(font="avenir", idx=5, size=62, track=1,  upper=False, lh=0.92, align="center", glow=(0.28, 10), large=False),
+    "spaced_caps": dict(font="avenir", idx=2, size=44, track=9, upper=True, lh=1.08, align="center", glow=(0.30, 8), large=False),
+    "geometric": dict(font="futura", idx=0, size=66, track=0,  upper=False, lh=0.95, align="center", glow=(0.28, 10), large=True),
+    "hand":      dict(font="patrick", idx=0, size=78, track=0, upper=False, lh=0.88, align="center", glow=(0.28, 10), large=True,
+                      fallback=dict(font="avenir", idx=5, size=62, lh=0.92)),
+    "bold_sans": dict(font="montserrat_bold", idx=0, size=64, track=0, upper=False, lh=LH_MONTSERRAT, align="center", glow=(0.28, 12),
+                      large=True, fallback=dict(font="avenir", idx=2, lh=0.92)),
+    "typewriter_mono": dict(font="courier", idx=0, size=54, track=0, upper=False, lh=LH_COURIER, align="center", glow=(0.28, 10),
+                            large=False, fallback=dict(font="avenir", idx=5, size=60, lh=0.92)),
 }
-ANIMS = ("fade_rise", "word_pop", "slide_up", "step_fade", "typewriter", "slow_zoom", "blur_in")
+ANIMS = ("fade_rise", "word_pop", "slide_up", "step_fade", "typewriter", "slow_zoom", "blur_in", "flip_in")
+EXITS = ("fade", "drift_out")      # overlays.csv `exit`: fade (default) | drift_out (words rise and blur away, staggered)
 _cmaps = {}
 
 
@@ -94,7 +116,9 @@ def emoji_img(e, px):
 
 def font(name, idx, size):
     k = (name, idx, size)
-    if k not in _fc: _fc[k] = ImageFont.truetype(F[name], size, index=idx)
+    if k not in _fc:
+        _fc[k] = ImageFont.truetype(F[name], size, index=idx)
+        if name in FVAR: _fc[k].set_variation_by_name(FVAR[name])
     return _fc[k]
 
 
@@ -253,10 +277,14 @@ def render(frame, spec, t, dur, fade=0.22):
     """Composite spec (from choose()) onto frame at local time t within [0, dur]."""
     lay = spec["layout"]; st = lay.get("st", STYLES[spec["style"]]); x0, y0, x1, y1 = spec["box"]
     anim = spec.get("anim") or ("word_pop" if spec["style"] == "kinetic" else "fade_rise")
-    a_in, a_out = float(ease(t / fade)), float(ease((dur - t) / fade))
-    a_box = a_in * a_out                                         # whole-overlay fade (chip, kicker, pin, scrim)
-    a = {"slide_up": a_out, "step_fade": a_out, "typewriter": a_out,       # these fade in word by word / letter by letter
-         "blur_in": float(ease(t / 0.35)) * a_out}.get(anim, a_box)
+    exit_ = spec.get("exit") or "fade"
+    X = min(0.7, 0.3 * dur)                                      # drift_out: length of the exit
+    e_all = float(ease((t - (dur - X)) / X)) if exit_ == "drift_out" else 0.0
+    a_in = float(ease(t / fade))
+    a_out = 1.0 if exit_ == "drift_out" else float(ease((dur - t) / fade))   # drift_out fades word by word instead
+    a_box = a_in * (1 - e_all if exit_ == "drift_out" else a_out)            # whole-overlay fade (chip, kicker, pin, scrim)
+    a = {"slide_up": a_out, "step_fade": a_out, "typewriter": a_out, "flip_in": a_out,   # these fade in word by word / letter by letter
+         "blur_in": float(ease(t / 0.35)) * a_out}.get(anim, a_in * a_out)
     if max(a, a_box) <= 0.001: return frame
     rise = 16 * (1 - ease(t / fade)) if anim in ("fade_rise", "word_pop") else 0.0
     n_chars = sum(len(w) + 1 for line in lay["lines"] for w in line.split(" "))
@@ -288,12 +316,13 @@ def render(frame, spec, t, dur, fade=0.22):
     acc_words = set(w.upper() for w in spec.get("accent_words", []))
     words_all = [w for line in lay["lines"] for w in line.split(" ")]
     n_words = len(words_all); wi = 0; ci = 0
+    stag = min(0.06, (X - 0.2) / max(n_words - 1, 1)); d_w = X - stag * (n_words - 1)   # drift_out stagger, per-word length
     for k, line in enumerate(lay["lines"]):
         lw = lay["wl"](line)
         x = (W - lw) / 2 if st["align"] == "center" else px
         y0_line = py + k * lay["lh"]
         for w in line.split(" "):
-            wa, sc, y, w_draw = a, 1.0, y0_line, w
+            wa, sc, y, w_draw, sy = a, 1.0, y0_line, w, 1.0
             if anim == "word_pop":                     # word-by-word pop with overshoot
                 tw = (t - 0.10 * wi) / 0.28; wa = a * float(np.clip(tw * 1.6, 0, 1))
                 sc = float(back_out(tw)) if tw < 1 else 1.0
@@ -305,6 +334,10 @@ def render(frame, spec, t, dur, fade=0.22):
                 nvis = int(max(t, 0.0) / cps) - ci
                 if nvis <= 0: wa = 0.0
                 elif nvis < len(w) and not is_emoji(w): w_draw = w[:nvis]
+            elif anim == "flip_in":                    # each word flips down into place from a hinge at its top
+                tw = float(ease((t - 0.09 * wi) / 0.32)); wa = a * min(1.0, tw * 1.5); sy = max(tw, 0.02)
+            if exit_ == "drift_out":                   # words rise and fade away one after another
+                e_w = float(ease((t - (dur - X) - stag * wi) / d_w)); wa *= 1 - e_w; y -= 0.45 * lay["lh"] * e_w
             fill = acc if w.strip(".,!?…“”\"").upper() in acc_words else col
             ww = lay["ww"](w)
             if wa > 0.01 and is_emoji(w):              # colour emoji, scaled with the pop, centred on the cap height
@@ -319,6 +352,13 @@ def render(frame, spec, t, dur, fade=0.22):
                     dx = (ww - ww * sc) / 2; dy = (lay["lh"] - lay["lh"] * sc) / 2
                     _draw_text(dg, x + dx + 2, y + dy + 4, w, f2, st["track"] * sc, gcol + (int(255 * st["glow"][0] * wa),))
                     _draw_text(d, x + dx, y + dy, w, f2, st["track"] * sc, fill + (int(255 * wa),))
+                elif sy < 0.999:                       # flip_in: draw the word alone, squash it vertically from the top
+                    tw_, th_ = int(ww) + 12, int(lay["lh"]) + 16
+                    for layer, dx_, dy_, c_ in ((glow, 4, 6, gcol + (int(255 * st["glow"][0] * wa),)), (img, 2, 2, fill + (int(255 * wa),))):
+                        tmp = Image.new("RGBA", (tw_, th_), (0, 0, 0, 0))
+                        _draw_text(ImageDraw.Draw(tmp), dx_, dy_, w_draw, lay["f"], st["track"], c_)
+                        tmp = tmp.resize((tw_, max(1, int(th_ * sy))), Image.BICUBIC)
+                        layer.alpha_composite(tmp, (max(0, int(x) - 2), max(0, int(y) - 2)))
                 elif sc > 0.05:
                     _draw_text(dg, x + 2, y + 4, w_draw, lay["f"], st["track"], gcol + (int(255 * st["glow"][0] * wa),))
                     _draw_text(d, x, y, w_draw, lay["f"], st["track"], fill + (int(255 * wa),))
@@ -330,6 +370,8 @@ def render(frame, spec, t, dur, fade=0.22):
     elif anim == "blur_in":                            # comes into focus from a soft blur
         r = 10 * (1 - float(ease(t / 0.45)))
         if r > 0.3: img = img.filter(ImageFilter.GaussianBlur(r))
+    if e_all > 0.02:                                   # drift_out: the leaving words soften into a blur
+        img = img.filter(ImageFilter.GaussianBlur(9 * e_all))
     out = frame.copy()
     if spec.get("scrim", 0) > 0:   # feathered local darkening, never a hard box
         m = np.zeros((H, W), np.float32)

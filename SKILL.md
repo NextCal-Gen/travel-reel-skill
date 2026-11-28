@@ -1,6 +1,6 @@
 ---
 name: travel-reel
-description: Turn raw travel clips (Insta360 360°, iPhone, Samsung, DJI, mixed SDR/HDR/Log) into a professional cinematic 9:16 Instagram Reel with camera-correct color management, conditional shot repair, adaptive aesthetic captions with emoji (optional sound effects), 360 B-roll and researched destination facts, and approval gates. Also plans several reels from one batch of clips (place reels, day journeys, ride + stop, multi-day series) by grouping clips into visits from time and GPS, with per-reel location show/hide and an autopilot mode. Use whenever the user asks to edit, cut, grade, reframe or export travel footage or a reel from the raw/ folder, even if they don't say "skill" or "reel".
+description: Turn raw travel clips (Insta360 360°, iPhone, Samsung, DJI, mixed SDR/HDR/Log) into a professional cinematic 9:16 Instagram Reel with camera-correct color management, conditional shot repair, adaptive aesthetic captions with emoji (optional sound effects), 360 B-roll and researched destination facts, and approval gates. Also makes short mood / quote reels (1-3 calm shots, about 10 s, one relatable line, built to loop). Also plans several reels from one batch of clips (place reels, day journeys, ride + stop, multi-day series) by grouping clips into visits from time and GPS, with per-reel location show/hide and an autopilot mode. Use whenever the user asks to edit, cut, grade, reframe or export travel footage or a reel from the raw/ folder, even if they don't say "skill" or "reel".
 ---
 
 # Cinematic Travel Reel
@@ -87,6 +87,10 @@ timelines, masters) and warn early if it's short. Reference table of what the to
 `env.sh` also sets `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` (libplacebo/RIFE find libvulkan)
 and points MPLCONFIGDIR / YOLO_CONFIG_DIR / TORCH_HOME / HF_HOME at the toolkit cache, so nothing
 is written to the home folder. Check `luts/` for official manufacturer LUTs and list which are present.
+
+**Mood / quote reel?** If the user asks for a mood, quote, aesthetic or single-scene reel (1-3 shots,
+one line of text), read `references/mood-reel.md` and follow it: its own short kickoff, 10 s, dissolves
+and a loop ending, a font board gate, the standing look with no extra darker grade.
 
 ## Phase 0.5: Kickoff (ONE batch of questions, before Phase 1)
 
@@ -307,12 +311,16 @@ OFL licences; never the Instagram-branded fonts): `serif_italic` (Instrument Ser
 names), `hook` (Koulen, tall condensed caps for a first-second hook), `headline` (Archivo Black, heavy
 one-liner). These are Latin only (no ₹, no Vietnamese tones; Koulen also lacks curly quotes, en/em
 dashes, ° and accents): a style whose font misses a glyph in the copy switches to its system-font
-fallback for that overlay and prints it.
+fallback for that overlay and prints it. Quote / mood-reel candidates `minimal` (Avenir Next Medium),
+`bold_sans` (Montserrat Bold), `spaced_caps` (tracked caps), `geometric` (Futura Medium), `hand` (Patrick
+Hand) and `typewriter_mono` (Courier Prime) are shown with the others by `66_font_board.py`; the user picks.
 - Animation (optional `anim` column; default `fade_rise`, or `word_pop` for `kinetic`): `slide_up`
   (words rise in one by one), `step_fade` (words fade in one by one), `typewriter` (letters, done by
   mid-overlay), `slow_zoom` (whole line grows 95→102%), `blur_in` (comes into focus), modelled on Edits'
-  Slide Up, Step Fade, Typewriter, Slow Zoom and Ghosted Fade In. One animation per reel family reads
-  calmer than a different one per caption; `typewriter` suits short lines only.
+  Slide Up, Step Fade, Typewriter, Slow Zoom and Ghosted Fade In; `flip_in` (words fold down into place).
+  Optional `exit` column: `fade` (default) or `drift_out` (words rise and blur away over the last 0.7 s).
+  One animation per reel family reads calmer than a different one per caption; `typewriter` suits short
+  lines only. Research behind hooks, wording, fonts, grading and shooting: `references/reel-research.md`.
 - Placement: calmest zone (Sobel texture, stable over 3 frames) inside the safe zone from `lib_safe.py`
   (y 220–1470, 70 px sides, and clear of the like/comment/share column: x ≤ 980 below y 1155).
 - Colour: from the pixels BEHIND the text (k-means dominant colour → deep tone of the same hue on bright
