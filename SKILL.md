@@ -413,7 +413,11 @@ cloud. Flat shots only (no 360 path needed: the occlusion comes from the footage
    px over `rise_s` with `"ease": "smooth"` (the slow, soft rise that was approved: 1.8-2.2 s, fade-in about
    1 s), and the rest position: `"auto"` (tracks the highest cloud point under the last line every frame,
    smoothed, + a `tuck` of about 14 px) whenever the cloud edge moves, or fixed `[[t, y]]` for a steady band
-   with `occlude_below` so letters sit in front of the cloud above them.
+   with `occlude_below` so letters sit in front of the cloud above them. For a line that should start fully
+   hidden inside a cloud band and rise out of it, set `rise` deep enough that every line starts below the
+   band's top edge (about 260 px for two lines) and `"solid": true`, so the band's grey shaded underside hides
+   the letters too (without it they showed through). A grab line (≤ 3 s) can still use the slow rise: 2 s
+   settled by about 2 s worked on the airplane reel ("SORRY BOSS").
 3. `97_behind_cloud.py <ver> --board` shows every row in six bold caps fonts (Futura Bold, Futura Condensed
    ExtraBold, Archivo Black, Koulen, Montserrat Black, Avenir Next Heavy): the user picks (Archivo Black
    on the first reel). Then the full render writes `work/timeline_text.mov` and the preview, and prints a

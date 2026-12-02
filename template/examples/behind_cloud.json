@@ -2,12 +2,12 @@
  "font": "archivo_black",
  "rows": [
   {
-   "text": "out of office",
+   "text": "sorry boss",
    "lines": [
-    "OUT OF",
-    "OFFICE"
+    "SORRY",
+    "BOSS"
    ],
-   "t_in": 0.3,
+   "t_in": 0.1,
    "t_out": 3.0,
    "color": "#0B0B0C",
    "max_w": 900,
@@ -24,19 +24,20 @@
      835
     ]
    ],
-   "rise": 130,
-   "rise_s": 1.8,
-   "fade_in": 0.9,
+   "rise": 265,
+   "rise_s": 2.0,
+   "fade_in": 0.6,
    "fade_out": 0.4,
    "occlude_below": 800,
    "board_t": 1.8,
-   "ease": "smooth"
+   "ease": "smooth",
+   "solid": true
   },
   {
-   "text": "out of reach too",
+   "text": "no network up here",
    "lines": [
-    "OUT OF",
-    "REACH TOO"
+    "NO NETWORK",
+    "UP HERE"
    ],
    "t_in": 3.7,
    "t_out": 9.5,

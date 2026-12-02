@@ -19,6 +19,9 @@ Rest position (baseline of the LAST line):
                          so the line climbs with a growing cloud / push-in and only its lower edge stays hidden.
                          Use it whenever the cloud edge moves: a fixed path hid whole words on the first reel.
 `occlude_below`: only cloud below this y occludes (letters sit IN FRONT of a cloud band above them).
+`"solid": true`: everything below the cloud's top edge (per column, median-filtered across x) counts as cloud,
+so a band's grey shaded underside and small blue holes hide the letters too. Use it when a line starts fully
+hidden inside a cloud band and rises out of it (without it, letters showed through the shaded underside).
 Colour: black / deep ink on light-blue low-altitude sky, near-white on deep-blue high sky (check contrast by eye
 on the board; the line is large, 3:1 is the floor).
 
@@ -150,6 +153,17 @@ def hexrgb(h): h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) / 255 for
 HIDDEN = {}   # row index -> [fraction of text hidden by cloud] for frames after the rise, fully faded in
 
 
+def solid_below_edge(m, ob, win=41):
+    """1 below the cloud's top edge (first firm-cloud row at y >= ob, per column), else 0. The edge is
+    median-filtered across x (win px) so gaps between puffs don't punch holes, then feathered."""
+    mm = m[ob:] > 0.5
+    edge = np.where(mm.any(0), ob + mm.argmax(0), H).astype(np.float32)
+    pad = np.pad(edge, win // 2, mode="edge")
+    edge = np.median(np.lib.stride_tricks.sliding_window_view(pad, win), axis=1)
+    s = (np.arange(H, dtype=np.float32)[:, None] >= edge[None, :]).astype(np.float32)
+    return cv2.GaussianBlur(s, (0, 0), 2.0)
+
+
 def apply(rgb, t, key_for):
     m = None
     for row in spec["rows"]:
@@ -158,8 +172,11 @@ def apply(rgb, t, key_for):
         if m is None: m = cloud_matte(rgb)
         y, a = st
         al, cap, _ = text_layer(row, key_for(row), y)
-        region = np.zeros((H, 1), np.float32); region[int(row.get("occlude_below", 0)):] = 1
+        ob = int(row.get("occlude_below", 0))
+        region = np.zeros((H, 1), np.float32); region[ob:] = 1
         occ = m * region
+        if row.get("solid"):     # cloud body below its top edge is solid: its grey shaded underside and small blue holes
+            occ = np.maximum(occ, solid_below_edge(m, ob))   # must hide the letters too (airplane v8: "BOSS" showed through)
         if a >= 0.99 and t >= row["t_in"] + row.get("rise_s", 1.0):
             HIDDEN.setdefault(spec["rows"].index(row), []).append(float((al * occ).sum() / max(al.sum(), 1.0)))
         k = (al * a * (1 - occ))[..., None]
