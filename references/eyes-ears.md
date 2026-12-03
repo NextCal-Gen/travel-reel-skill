@@ -48,8 +48,10 @@ every file, and the standing default is no audio. Revisit only for a voiceover r
 words), NOT READ. Readable seconds show text that appears late or leaves early. "Text nobody wrote" lists stable
 text that isn't an overlay: inside a `graphic` EDL shot (maps) it's expected; anywhere else it is a sign, a shop
 name, a plate, a logo on the rider's gear, or a stale caption. With location mode hide or tag-only, any of those
-that names the place goes (blur with `35_plate_blur.py` or reframe/cut); a plate or a phone number on screen is
-a privacy flag in any mode.
+that names the place gives it away, and a plate or a phone number is private in any mode. Never blur, reframe
+or cut on your own: list each flag at Gate 3 with a frame and a proposed fix (`35_plate_blur.py`, reframe or
+cut) and wait for the user's yes; on autopilot leave the shot and list the flags in the final report. A stale
+caption of our own is the exception: fix it.
 
 ## Ears: what to trust (earshot's own guidance)
 

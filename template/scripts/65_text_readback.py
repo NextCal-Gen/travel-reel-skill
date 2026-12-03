@@ -5,7 +5,8 @@ Eyes samples the render (4 fps for a reel), reads its on-screen text with Apple 
      that never settles). Check it in the board/frames before changing it: OCR misses stylised fonts sometimes.
   2. text nobody wrote: signs, shop names, number plates, helmet / brand logos, a stale caption from an old
      version. Inside a graphic shot (map) it is expected. With location mode hide or tag-only, every sign that
-     names the place is a leak (SKILL.md Phase 8 Location mode).
+     names the place is a leak (SKILL.md Phase 8 Location mode). Report these at Gate 3 and wait for the
+     user: never blur, reframe or cut on your own (SKILL.md Phase 9).
   3. cuts: the render's picture cuts against the EDL's (cumulative shot durations, +-2 frames). An extra cut is a
      stray frame or a whip inside a shot; a missing one is a dissolve or a shot that didn't render. 62_cut_check.py
      stays the authority on cut frames; this is an independent second look.
@@ -79,7 +80,8 @@ other = []
 for i, s in enumerate(spans):
     if i in used: continue
     mid = (s["start"] + s["end"]) / 2
-    where = "graphic shot (expected)" if any(a <= mid < b for a, b in graphic) else "CHECK: sign / brand / plate / old caption?"
+    where = "graphic shot (expected)" if any(a <= mid < b for a, b in graphic) else \
+        "CHECK: sign / brand / plate / old caption? (ask the user before any blur or cut)"
     cy = s["box"][1] + s["box"][3] / 2
     other.append(dict(start=s["start"], end=s["end"], text=s["text"], position="top" if cy < .33 else "middle" if cy < .62 else "bottom", note=where))
 

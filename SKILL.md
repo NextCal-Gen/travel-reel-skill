@@ -480,9 +480,12 @@ cut, black or stray frames and missed cuts show up here, not on a 1 fps sheet.
 **Text read-back** (eyes, when captions were added): `65_text_readback.py previews/rough_cut_vN.mp4` reads the
 cut the way a viewer would. Each overlay is READ / PARTIAL / NOT READ with its readable seconds; a NOT READ or
 PARTIAL line gets fixed (contrast, size, hold) or explained (a stylised font OCR misses: check the frame). It
-also lists **text nobody wrote** (signs, shop names, plates, helmet or brand logos, an old caption): with
-location mode hide or tag-only, a sign that names the place is a leak to blur (`35_plate_blur.py`) or cut.
-Its cut list is a second look next to `62_cut_check.py`.
+also lists **text nobody wrote** (signs, shop names, plates, helmet or brand logos, an old caption). An old
+caption is ours: fix it. Everything else **waits for the user**: list each one at Gate 3 with its timestamp, a
+frame, and why it matters (with location mode hide or tag-only, a sign that names the place gives the location
+away; a plate or a phone number is private in any mode), and propose blur (`35_plate_blur.py`), reframe or cut.
+Never blur, reframe or cut on your own from this list, autopilot included: there, leave the shot as it is and
+list the flags in the final report. Its cut list is a second look next to `62_cut_check.py`.
 
 🛑 **Gate 3:** report composition, color, motion, timing, sharpness, transitions, processing
 errors, cut-check flags, the holder-check timestamps (or "none found"), text read-back and reference
