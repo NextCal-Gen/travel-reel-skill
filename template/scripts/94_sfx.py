@@ -7,7 +7,16 @@ No sample files -> no licensing issues (safe for the public skill repo).
   rise    hook build-up (noise + rising sine)                     ~0.8 s
   thud    title landing (low sine + noise burst)                  ~0.3 s
 Output: assets/sfx/<name>.wav (48 kHz stereo, 24-bit, peak -3 dBFS), assets/sfx/sfx_demo.wav
-(all sounds 0.7 s apart) and assets/sfx/sfx_report.csv (measured duration, peak, centroid)."""
+(all sounds 0.7 s apart) and assets/sfx/sfx_report.csv (measured duration, peak, centroid).
+
+--engine earshot (optional; bootstrap.sh --create --with-ears): the same six names rendered by earshot from its
+learned bank of public-domain recordings (no audio files ship either: rendered sounds are free for any use, no
+credit). Same names, lengths close to the synth set and the same peak levels, so 93_text_sfx.py and the cue gains
+don't change. assets/sfx_map.json (optional) overrides a name or adds new ones that overlays.csv / sfx_cues.csv
+can then use, e.g. {"pin": {"sound": "bell/desk"}, "bell": {"sound": "bell/bike", "peak_db": -12}}
+(keys: want = words, sound = an id from `earshot sounds --search "words"`, dur, peak_db; default peak -9 dBFS).
+Name a design id when you can: words can pick a long take (a bicycle bell in words came back as 6.5 s). Then check the mix with 42_listen.py.
+Usage: 94_sfx.py [--engine synth|earshot]"""
 import csv, os, sys
 import numpy as np, scipy.signal as sg, soundfile as sf
 sys.path.insert(0, os.path.dirname(__file__))
@@ -73,6 +82,38 @@ def thud():
 
 
 SOUNDS = dict(pop=pop, tick=tick, pin=pin, whoosh=whoosh, rise=rise, thud=thud)
+# earshot designs for the same roles (motion-design practice from earshot's study of 39 films: a soft pop or short
+# low thump when something appears, a bright dry key tick for words, a soft whoosh, a reversed swell into a cut)
+# peak_db = the synth set's measured stereo peaks (sfx_report.csv), so cue gains keep their meaning
+EARSHOT = dict(pop=dict(sound="pop/soft", peak_db=-7), tick=dict(sound="tick/key", peak_db=-11),
+               pin=dict(sound="tick/glass", peak_db=-9), whoosh=dict(sound="whoosh/soft", peak_db=-8),
+               rise=dict(sound="rise/reverse", dur=0.8, peak_db=-9), thud=dict(sound="thump/door", peak_db=-6))
+
+
+def earshot_sounds():
+    import json, tempfile
+    sys.path.insert(0, os.path.dirname(__file__))
+    from lib_eyes_ears import ears
+    api = ears()
+    spec = dict(EARSHOT)
+    mp = os.path.join(ROOT, "assets", "sfx_map.json")
+    if os.path.exists(mp):
+        for k, v in json.load(open(mp)).items():
+            spec[k] = {**({} if "sound" in v or "want" in v else spec.get(k, {})), **v}
+    out = {}
+    with tempfile.TemporaryDirectory() as td:
+        for name, v in spec.items():
+            r = api.make(v.get("want"), os.path.join(td, name + ".wav"), sound=v.get("sound"), dur=v.get("dur"), seed=7)
+            print(f"{name:7s} <- {r['summary']}")
+            x, sr = sf.read(r["files"][0], dtype="float32", always_2d=True)
+            assert sr == SR, sr
+            x = np.repeat(x, 2, 1) if x.shape[1] == 1 else x[:, :2]
+            out[name] = (lambda x=x, pk=v.get("peak_db", -9): (x / (np.abs(x).max() + 1e-12) * 10 ** (pk / 20)))
+    return out
+
+
+if "--engine" in sys.argv and sys.argv[sys.argv.index("--engine") + 1] == "earshot":
+    SOUNDS = earshot_sounds()
 rows, demo = [], []
 for name, fn in SOUNDS.items():
     x = fn().astype(np.float32)

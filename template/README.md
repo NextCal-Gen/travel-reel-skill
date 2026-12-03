@@ -36,12 +36,15 @@ this trip's footage; keep the code around it.
 | Route map (optional) | `90_fetch_osm.sh`, `91_route_map.py` | **trip** (91; bbox in 90) | `PTS` pins, routes, labels, bbox |
 | Destination research (optional) | WebSearch → `assets/research.md` | – | graded facts (SKILL.md Phase 0.6) |
 | B-roll from 360 (optional) | `95_broll_360.py` → view `assets/broll_sheet.jpg` | generic | add picks to `23_edl.py` as 360 shots |
-| SFX library (only if the user asks for SFX) | `94_sfx.py` | generic | – (writes `assets/sfx/*.wav`) |
+| SFX library (only if the user asks for SFX) | `94_sfx.py [--engine earshot]` | generic | optional `assets/sfx_map.json` (earshot: swap or add sounds) |
+| Listen to the SFX mix / shot audio (ears) | `42_listen.py sfx <ver>`, `42_listen.py shots` | generic | – (writes `assets/sfx_listen.md`, `assets/sfx_sheet.png`, `assets/audio_heard.csv`) |
 | Font board (mood / quote reels, before the text) | `66_font_board.py "<the line>"` → `assets/font_board.jpg` | generic | – (`--styles`, `--span`, `--zone 0.62\|0.70`) |
 | Text behind the clouds (optional; blue sky + white cloud only; replaces 93 for that reel) | `97_behind_cloud.py <ver> --board`, then `97_behind_cloud.py <ver>` (tests: `--out work/test_text.mov`) | generic | `assets/behind_cloud.json` (see `examples/`): lines, colour, rise, `"rest": "auto"` |
 | On-screen text (optional; SFX opt-in with `--sfx`) | `93_text_sfx.py <ver> --board`, then `93_text_sfx.py <ver> [--sfx] [--out FILE]` (tests: `--out work/test_text.mov`) | generic | `assets/overlays.csv` (optional `zone` column, e.g. `0.62\|0.70`, when the default zones land on busy areas), `assets/sfx_cues.csv` (see `examples/`) |
 | Motion graphics (optional) | `70_motion.py list` / `map` / `render <template> --name ID --set k=v` → `composite --preview <ver>` | generic | `assets/motion_plan.json` |
 | Rough cut | `60_assemble.py <ver> --mute` (mood reels: `--dissolve 0.5 --loop-dissolve 0.6`) → `61_qc.py <file> [master] [--target MIN MAX]` → `62_cut_check.py <file>` | generic | – |
+| Text read-back (eyes) | `65_text_readback.py <render> [--overlays FILE]` | generic | – (writes `assets/text_readback.md`) |
+| Style reference (eyes) | `26_reference_style.py <link-or-file>`; later `26_reference_style.py --compare <render>` | generic | – (writes `assets/reference/`) |
 | Caption reuse across reels (multi-reel, project root) | `64_reuse_check.py [--strict]` → `assets/reuse_check.json` (same clip in two reels/shots + repeated emoji, phrase or wording) | generic | – |
 | World-locked labels (360) | `71_world_labels.py still / locate / render` → overlays + `assets/motion_plan.json` entries | generic | `assets/world_labels.json` |
 | Review page | `63_review_page.py [--all]` → `previews/review.html` (phone frame, safe zone, timeline, notes → instructions) | generic | – |

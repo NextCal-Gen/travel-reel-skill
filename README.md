@@ -14,6 +14,7 @@ in Claude Code from a trip folder.
 | `template/looks/` | Standing look (Look 2 "warm cinematic") + Insta360/Samsung camera-match LUTs |
 | `requirements-*.lock` | Exact Python package versions for the shared toolkit |
 | `references/planning.md` | Multi-reel mode: visits from time + GPS, reel menu per tier, per-reel location show/hide, autopilot |
+| `references/eyes-ears.md` | Optional eyes and ears: Claude Eyes (reference reels, text read-back) and earshot (sound effects, listening) |
 | `visit_types.json` | Editable visit types and OSM tag mapping (copied into each project's `assets/`) |
 | `template/settings.json` | Permission allowlist for unattended runs (copied to each project's `.claude/settings.json`) |
 | `template/motion/` | Optional motion graphics: 7 HyperFrames templates (title reveal, verdict card, annotations, info chips, comment CTA, day counter, hop map), shared safe-zone helpers, bundled OFL fonts (licences included) |
@@ -40,6 +41,9 @@ Or by hand:
 Manual equivalent: `bootstrap.sh --install-system`, `--create`, `--use-defaults owner`, `--check`.
 Motion graphics (optional, about 300 MB): `--install-system --with-motion` (Node 22+, only if missing),
 then `--create --with-motion`. Phase 0 offers this when you pick motion graphics at kickoff.
+Eyes and ears (optional): `--install-system --with-eyes` (whisper-cpp) and `--create --with-eyes` (about 300 MB)
+let the skill watch a reference reel and read its own render back; `--create --with-ears` (about 2.5 GB, mostly
+listening models) lets it make sound effects from earshot's bank and listen to the mix. Both run locally.
 
 ## New trip
 
@@ -72,5 +76,6 @@ cd ~/.claude/skills/travel-reel && git add -A && git commit -m "..." && git push
 ```
 
 Limits: macOS on Apple silicon (Homebrew in `/opt/homebrew`, MoltenVK; captions use macOS system fonts
-Futura / Avenir Next / Didot and Apple Color Emoji, plus the bundled OFL fonts in `template/motion/assets/fonts/`). Sound effects are synthesised in code (no sample files).
+Futura / Avenir Next / Didot and Apple Color Emoji, plus the bundled OFL fonts in `template/motion/assets/fonts/`). Sound effects are synthesised in code, or rendered by earshot from numbers learned on public-domain
+recordings (no sample files either way; earshot's rendered sounds are free to use without credit).
 Map data drawn by the route-map module is © OpenStreetMap contributors (credit it in the post caption).

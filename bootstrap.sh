@@ -2,11 +2,17 @@
 # travel-reel toolkit bootstrap: one shared toolchain for every trip folder.
 #
 #   bootstrap.sh --check                 verify system tools + shared toolkit (exit 0 = ready)
-#   bootstrap.sh --install-system        install the missing Homebrew packages (ffmpeg tap build, mediainfo,
-#                                        exiftool, python@3.12, molten-vk); ~30-40 min. Ask the user first.
+#   bootstrap.sh --install-system [--with-motion] [--with-eyes]
+#                                        install the missing Homebrew packages (ffmpeg tap build, mediainfo,
+#                                        exiftool, python@3.12, molten-vk; whisper-cpp with --with-eyes);
+#                                        ~30-40 min. Ask the user first.
 #   bootstrap.sh --use-defaults <name>   copy defaults/<name>.defaults.md to ~/.claude/travel-reel.defaults.md
-#   bootstrap.sh --create [--with-df] [--with-motion]   build whatever is missing in the toolkit (downloads from
-#                                        PyPI / official GitHub releases / opencv_zoo; tell the user first)
+#   bootstrap.sh --create [--with-df] [--with-motion] [--with-eyes] [--with-ears]
+#                                        build whatever is missing in the toolkit (downloads from PyPI / official
+#                                        GitHub releases / opencv_zoo / Hugging Face; tell the user first)
+#                                        --with-eyes: Claude Eyes (watch a reference reel, read back on-screen
+#                                          text; whisper.cpp model ~190 MB)  --with-ears: earshot (make sound
+#                                          effects, listen to the mix; listening models ~2.2 GB on disk)
 #   bootstrap.sh --init-reel <proj> <id> create reels/<id>/ sharing the project's raw/, metadata, inventory, proxies
 #   bootstrap.sh --init-project <dir>    create trip folder layout + scripts/env.sh + CLAUDE.md template
 #                                        (+ personal standing defaults from ~/.claude/travel-reel.defaults.md)
@@ -25,9 +31,16 @@ YOLO_URL="https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n
 YOLO_SIZE=5613764
 # motion graphics (optional): pinned, published > 2 weeks before pinning; never `npx hyperframes@latest`
 HF_VERSION="0.8.34"; GSAP_VERSION="3.14.2"
+# eyes + ears (optional): pinned commits, installed into the main venv against requirements-main.lock (-c) so they
+# reuse its torch / numpy / librosa instead of a second ~1.5 GB venv. Eyes = claude-eyes 0.2.0, earshot = 1.0.0.
+EYES_PIN="a5409613b2bfba96147efbebb6c92b400fe305c8"; EARSHOT_PIN="7a7f7c5c70d4a763a1eca4b3666af7c77e313f97"
+EYES_SPEC="claude-eyes @ git+https://github.com/moritzkremb/claude-eyes@$EYES_PIN"
+EARSHOT_SPEC="earshot[listen,measure,images] @ git+https://github.com/Leonxlnx/earshot@$EARSHOT_PIN"
+EYES_MODEL="${EYES_MODEL:-small-q5_1}"   # whisper.cpp model (multilingual, 190 MB); large-v3-turbo-q5_0 = 570 MB
 export DYLD_FALLBACK_LIBRARY_PATH="/opt/homebrew/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
 # keep tool caches/settings inside the toolkit (the import tests would otherwise write to ~/.matplotlib etc.)
 export MPLCONFIGDIR="$TK/cache/matplotlib" YOLO_CONFIG_DIR="$TK/cache/ultralytics" TORCH_HOME="$TK/cache/torch" HF_HOME="$TK/cache/huggingface"
+export EYES_HOME="$TK/cache/eyes" EARSHOT_HOME="$TK/cache/earshot" EARSHOT_THREADS="${EARSHOT_THREADS:-3}"
 
 ok=0; fail=0
 pass() { printf "  PASS  %s\n" "$1"; ok=$((ok+1)); }
@@ -78,6 +91,20 @@ check_toolkit() {
   if [ -f "$TK/models/face_detection_yunet_2023mar.onnx" ] && [ "$(shasum -a 256 "$TK/models/face_detection_yunet_2023mar.onnx" | cut -d' ' -f1)" = "$YUNET_SHA" ]; then pass "YuNet face model (sha256 ok; optional)"; else miss "YuNet face model (optional)" "bootstrap.sh --create"; fi
   if [ -f "$TK/models/yolo11n.pt" ] && [ "$(stat -f %z "$TK/models/yolo11n.pt")" = "$YOLO_SIZE" ]; then pass "YOLO11n person model (optional)"; else miss "YOLO11n person model (optional)" "bootstrap.sh --create"; fi
   check_motion
+  check_eyes_ears
+}
+
+check_eyes_ears() {
+  local V="$TK/venv/bin"
+  if [ -x "$V/eyes" ]; then
+    "$V/eyes" setup 2>/dev/null | grep -q '^READY' && pass "eyes (Claude Eyes $("$V/python" -c 'import importlib.metadata as m; print(m.version("claude-eyes"))' 2>/dev/null); whisper model + Apple Vision text)" \
+      || miss "eyes setup not READY" "bootstrap.sh --install-system --with-eyes (whisper-cpp), then --create --with-eyes; details: $V/eyes setup"
+  else printf "  SKIP  eyes (optional: reference reels, text read-back; bootstrap.sh --create --with-eyes)\n"; fi
+  if [ -x "$V/earshot" ]; then
+    pass "earshot $("$V/earshot" --version 2>/dev/null | awk '{print $2}') (makes sound effects)"
+    "$V/python" -c "import json,sys; from earshot import api; sys.exit(0 if all(api.doctor()['models_cached'].values()) else 1)" 2>/dev/null \
+      && pass "earshot listening models (CLAP + AudioSet tagger, cached)" || miss "earshot listening models (~2.2 GB)" "bootstrap.sh --create --with-ears"
+  else printf "  SKIP  earshot (optional: sound effects + listening; bootstrap.sh --create --with-ears)\n"; fi
 }
 
 node22() {
@@ -168,7 +195,23 @@ create() {
       || { echo "YOLO11n size mismatch: removed"; rm -f "$TK/models/yolo11n.pt"; }
   fi
   if [ "${WITH_MOTION:-0}" = 1 ]; then create_motion; fi
+  if [ "${WITH_EYES:-0}" = 1 ] || [ "${WITH_EARS:-0}" = 1 ]; then create_eyes_ears; fi
   echo "create done"
+}
+
+create_eyes_ears() {
+  local V="$TK/venv/bin" LOCK="$TK/requirements-main.lock"; [ -f "$LOCK" ] || LOCK="$SKILL_DIR/requirements-main.lock"
+  mkdir -p "$EYES_HOME" "$EARSHOT_HOME"
+  if [ "${WITH_EYES:-0}" = 1 ]; then
+    [ -x "$V/eyes" ] || { echo "Installing Claude Eyes (pinned $EYES_PIN)"; "$V/python" -m pip install -q -c "$LOCK" "$EYES_SPEC" || echo "eyes: pip install failed"; }
+    command -v whisper-cli >/dev/null || echo "eyes: whisper-cli missing -> bootstrap.sh --install-system --with-eyes (transcripts only; cuts and text work without it)"
+    ls "$EYES_HOME"/models/ggml-*.bin >/dev/null 2>&1 || "$V/eyes" setup --download-model "$EYES_MODEL"
+  fi
+  if [ "${WITH_EARS:-0}" = 1 ]; then
+    [ -x "$V/earshot" ] || { echo "Installing earshot (pinned $EARSHOT_PIN)"; "$V/python" -m pip install -q -c "$LOCK" "$EARSHOT_SPEC" || echo "earshot: pip install failed"; }
+    echo "earshot: fetching the listening models (~1.1 GB download, ~2.2 GB on disk) into $EARSHOT_HOME"
+    "$V/earshot" doctor --fetch >/dev/null || echo "earshot: model fetch failed (re-run; making sounds works without them)"
+  fi
 }
 
 create_motion() {
@@ -210,6 +253,8 @@ export TORCH_HOME="$TOOL_CACHE/torch" HF_HOME="$TOOL_CACHE/huggingface" CARGO_HO
 export TRAVEL_REEL_MODELS="$TK/models"
 export RIFE_BIN="$TK/rife/rife-ncnn-vulkan" RIFE_MODEL_DIR="$TK/rife"
 export DF_PY="$TK/venv-df/bin/python" DF_MODEL_DIR="$TK/deepfilternet/DeepFilterNet3"
+# eyes + ears (optional; bootstrap.sh --create --with-eyes / --with-ears): caches inside the toolkit
+export EYES_HOME="$TK/cache/eyes" EARSHOT_HOME="$TK/cache/earshot" EARSHOT_THREADS="${EARSHOT_THREADS:-3}"
 source "$TK/venv/bin/activate"
 EOF
     echo "wrote $P/scripts/env.sh"
@@ -285,6 +330,7 @@ install_system() {
   if [ "${WITH_MOTION:-0}" = 1 ]; then                       # motion graphics need Node 22+ (any nvm/brew install counts)
     node22 >/dev/null || pk+=(node)
   fi
+  if [ "${WITH_EYES:-0}" = 1 ]; then command -v whisper-cli >/dev/null || pk+=(whisper-cpp); fi
   if [ ${#pk[@]} -gt 0 ]; then echo "brew install ${pk[*]}"; "$BREW" install "${pk[@]}" || exit 1; fi
   local need_ff=0
   if command -v ffmpeg >/dev/null; then
@@ -311,11 +357,13 @@ use_defaults() {
 
 case "${1:-}" in
   --check) check_system; check_toolkit; echo "---- $ok pass, $fail missing"; [ "$fail" = 0 ] ;;
-  --create) for a in "${@:2}"; do [ "$a" = "--with-df" ] && WITH_DF=1; [ "$a" = "--with-motion" ] && WITH_MOTION=1; done
+  --create) for a in "${@:2}"; do case "$a" in --with-df) WITH_DF=1;; --with-motion) WITH_MOTION=1;;
+                                               --with-eyes) WITH_EYES=1;; --with-ears) WITH_EARS=1;; esac; done
             create; check_toolkit ;;
-  --install-system) [ "${2:-}" = "--with-motion" ] && WITH_MOTION=1; install_system ;;
+  --install-system) for a in "${@:2}"; do case "$a" in --with-motion) WITH_MOTION=1;; --with-eyes) WITH_EYES=1;; esac; done
+                    install_system ;;
   --use-defaults) [ -n "${2:-}" ] || { echo "usage: --use-defaults <name>"; exit 2; }; use_defaults "$2" ;;
   --init-project) [ -n "${2:-}" ] || { echo "usage: --init-project <dir>"; exit 2; }; init_project "$2" ;;
   --init-reel) [ -n "${2:-}" ] && [ -n "${3:-}" ] || { echo "usage: --init-reel <project> <reel_id>"; exit 2; }; init_reel "$2" "$3" ;;
-  *) sed -n '2,16p' "$0"; exit 2 ;;
+  *) sed -n '2,23p' "$0"; exit 2 ;;
 esac

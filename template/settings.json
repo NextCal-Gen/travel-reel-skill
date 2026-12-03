@@ -11,6 +11,8 @@
       "Bash(ffprobe:*)",
       "Bash(exiftool:*)",
       "Bash(mediainfo:*)",
+      "Bash(eyes:*)",
+      "Bash(earshot:*)",
       "Bash(caffeinate:*)",
       "Bash(ls:*)",
       "Bash(mkdir:*)",
