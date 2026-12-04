@@ -86,7 +86,7 @@ else:
     md.append("| text | none read | a text-free reference: keep ours sparse |")
 md += [f"| speech | {sp.get('words_per_minute') or 0} wpm, coverage {sp.get('speech_coverage')} | voiceover only if asked; never reuse its words |",
        f"| sound | {au.get('lufs')} LUFS; music likely {au.get('rhythmic_music_likely')} ({au.get('tempo_bpm')} bpm); cuts on beat {au.get('cuts_on_beat')} (chance {au.get('cuts_on_beat_by_chance')}) | context: our default is no audio |",
-       f"| colour | brightness {co.get('brightness')}, saturation {co.get('saturation')}, contrast {co.get('contrast')}, {co.get('theme')} | context: the standing look stays unless the user asks |",
+       f"| colour | brightness {co.get('brightness')}, saturation {co.get('saturation')}, contrast {co.get('contrast')}, {co.get('theme')} | context: the standing look stays unless the user asks for this reel's colour (then 18_reference_look.py) |",
        "", "## View before writing the blueprint", ""]
 md += [f"- {p}" for p in style["shot_sheets"] + style["overview_sheets"]]
 md += ["", "Then add notes (`eyes note <id> hook|layout|typography|transitions|motion|grade \"...\"`) and summarise the",

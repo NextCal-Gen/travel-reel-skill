@@ -16,12 +16,12 @@ Output: assets/broll_candidates.csv, assets/broll_sheet.jpg (graded with base + 
 import csv, os, sys
 import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
-from lib_reel import ROOT, inventory, is360, grab_rgb, equirect_view
+from lib_reel import ROOT, inventory, is360, grab_rgb, equirect_view, active_look
 from lib_color import read_cube, apply_cube
 
 inv = inventory()
 LK = os.path.join(ROOT, "assets", "looks")
-luts = [read_cube(os.path.join(LK, n)) for n in ("base_insta360.cube", "look2_warm_cinematic.cube")]
+luts = [read_cube(os.path.join(LK, n)) for n in ("base_insta360.cube", active_look())]
 edl = list(csv.DictReader(open(os.path.join(ROOT, "assets", "edl.csv"))))
 YAWS, PITCHES = list(range(0, 360, 30)), [-30, 0, 15]
 PM = [r for r in csv.DictReader(open(os.path.join(ROOT, "assets", "person_map.csv"))) if r["yaw"] != "flat"]

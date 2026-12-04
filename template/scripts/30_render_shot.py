@@ -7,13 +7,13 @@ Chain (per shot):
                  rife_blend = (30p source) RIFE x2 to 60p, tmix 2, fps 30
                  slow > 1 (EDL column) = slow-mo: every source frame becomes one output frame (setpts)
   -> repair LUT (only if triggered) -> base_<camera>.cube (lib_reel.base_lut; none for a camera without
-     a bundled match) -> look2_warm_cinematic.cube
+     a bundled match) -> the active look (assets/looks/ACTIVE, default look2_warm_cinematic.cube)
   -> yuv422p10le limited BT.709 tagged -> ProRes 422 HQ    (no grain here; grain at final export)
 Usage: 30_render_shot.py [S01 S02 ...]   (default: all)   Output: work/shots/<id>.mov"""
 import json, os, shutil, subprocess, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
-from lib_reel import ROOT, inventory, input_transform, range_of, to_working_rgb, base_lut
+from lib_reel import ROOT, inventory, input_transform, range_of, to_working_rgb, base_lut, active_look
 from lib_edl import load_edl, interp, vfov, flat_crop, OUT_W, OUT_H
 
 LK = os.path.join(ROOT, "assets", "looks")
@@ -22,7 +22,7 @@ RIFE = os.environ.get("RIFE_BIN", os.path.expanduser("~/travel-reel-toolkit/rife
 RIFE_MODEL_DIR = os.environ.get("RIFE_MODEL_DIR", os.path.dirname(RIFE))
 REPAIR_LUT = {"S02": "repair_S02_dehaze.cube", "S06": "repair_S06_exposure.cube"}
 FINISH_LUT = {"S02": "finish_S02_sand.cube"}   # Phase 10 trims, applied after the look (71_finishing_trims.py)
-LOOK = "look2_warm_cinematic.cube"
+LOOK = active_look()                  # assets/looks/ACTIVE, else Look 2
 LOOK_OVERRIDE = {}   # shot -> LUT used INSTEAD of LOOK for that shot (e.g. a weaker look on high-altitude sky, SKILL.md pitfall 25)
 inv = inventory()
 FPS = 30

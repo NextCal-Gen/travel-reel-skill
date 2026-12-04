@@ -97,6 +97,45 @@ def tone_L(L, contrast=0.0, knee=None, white=0.985, lift=0.0, gain=1.0):
     return lift + (1 - lift) * y
 
 
+# ---------- creative look (shared by 15_build_luts.py and 18_reference_look.py) ----------
+SKY_HUE, SKY_W = 255.0, 45.0      # OKLab hue of blue sky (deg) and half-width
+GREEN_HUE, GREEN_W = 135.0, 40.0  # OKLab hue of foliage greens
+LOOK_NEUTRAL = dict(contrast=0.0, shoulder_knee=0.985, black_lift=0.0, warm_hi=0.0, warm_mid=0.0, cool_shadow=0.0,
+                    green_C=0.0, green_L=0.0, sky_C=0.0, sky_L=0.0, sat=1.0, sat_limit=0.40,
+                    gain=1.0, green_hue=0.0, sky_hue=0.0, sh_a=0.0, sh_b=0.0, mid_a=0.0, mid_b=0.0, hi_a=0.0, hi_b=0.0)
+
+
+def look(rgb, *, contrast, shoulder_knee, black_lift, warm_hi, warm_mid, cool_shadow,
+         green_C, green_L, sky_C, sky_L, sat, sat_limit, gain=1.0, green_hue=0.0, sky_hue=0.0,
+         sh_a=0.0, sh_b=0.0, mid_a=0.0, mid_b=0.0, hi_a=0.0, hi_b=0.0):
+    """Shared look builder. Units: OKLab (L 0..1, a/b ~ +-0.3). The extras are neutral by default, so Looks 1-3
+    are unchanged: gain (exposure on L), green_hue / sky_hue (degrees of hue rotation inside those bands) and
+    free tints sh_/mid_/hi_ a,b (OKLab offsets by tone band: teal shadows, green or orange highlights, which the
+    fixed warm/cool split can't make)."""
+    # tone on OKLab L only (hue-preserving): S-curve, highlight roll-off, black lift (fade)
+    lab = rgb_to_oklab(np.clip(rgb, 0, 1))
+    L, C, h = lch(lab)
+    L = tone_L(L, contrast=contrast, knee=shoulder_knee, white=0.985, lift=black_lift, gain=gain)
+    lab = from_lch(L, C, h)
+    # warmth: split by luminance (warm sun in highlights/mids, optional mild cool shadows)
+    hi = smoothstep(0.55, 0.9, L); sh = 1 - smoothstep(0.15, 0.45, L); mid = 1 - hi - sh
+    a = lab[:, 1] + 0.002 * (warm_hi * hi + warm_mid * mid) - 0.0006 * cool_shadow * sh
+    b = lab[:, 2] + 0.006 * (warm_hi * hi + warm_mid * mid) - 0.004 * cool_shadow * sh
+    a = a + sh_a * sh + mid_a * mid + hi_a * hi
+    b = b + sh_b * sh + mid_b * mid + hi_b * hi
+    L, C, h = lch(np.stack([L, a, b], -1))
+    # secondaries (broad, C-weighted, small): richer greens, deeper skies
+    cw = smoothstep(0.02, 0.06, C)                       # only already-coloured pixels
+    gw = hue_weight(h, GREEN_HUE, GREEN_W) * cw
+    sw = hue_weight(h, SKY_HUE, SKY_W) * cw
+    C = C * (1 + green_C * gw) * (1 + sky_C * sw) * sat
+    L = L - green_L * gw * 0.01 - sky_L * sw * 0.01
+    if green_hue or sky_hue:
+        h = h + np.radians(green_hue) * gw + np.radians(sky_hue) * sw
+    C = chroma_compress(C, sat_limit * 0.75, sat_limit)
+    return np.clip(oklab_to_rgb(from_lch(L, gamut_map(L, C, h), h)), 0, 1)
+
+
 # ---------- LUT IO ----------
 def lut_grid(n=33):
     r = np.linspace(0, 1, n)

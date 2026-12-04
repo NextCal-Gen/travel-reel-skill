@@ -14,7 +14,7 @@ in Claude Code from a trip folder.
 | `template/looks/` | Standing look (Look 2 "warm cinematic") + Insta360/Samsung camera-match LUTs |
 | `requirements-*.lock` | Exact Python package versions for the shared toolkit |
 | `references/planning.md` | Multi-reel mode: visits from time + GPS, reel menu per tier, per-reel location show/hide, autopilot |
-| `references/eyes-ears.md` | Optional eyes and ears: Claude Eyes (reference reels, text read-back) and earshot (sound effects, listening) |
+| `references/eyes-ears.md` | Optional eyes and ears: Claude Eyes (reference reels, a look fitted to a reference, text read-back) and earshot (sound effects, listening) |
 | `visit_types.json` | Editable visit types and OSM tag mapping (copied into each project's `assets/`) |
 | `template/settings.json` | Permission allowlist for unattended runs (copied to each project's `.claude/settings.json`) |
 | `template/motion/` | Optional motion graphics: 7 HyperFrames templates (title reveal, verdict card, annotations, info chips, comment CTA, day counter, hop map), shared safe-zone helpers, bundled OFL fonts (licences included) |

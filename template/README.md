@@ -45,6 +45,7 @@ this trip's footage; keep the code around it.
 | Rough cut | `60_assemble.py <ver> --mute` (mood reels: `--dissolve 0.5 --loop-dissolve 0.6`) → `61_qc.py <file> [master] [--target MIN MAX]` → `62_cut_check.py <file>` | generic | – |
 | Text read-back (eyes) | `65_text_readback.py <render> [--overlays FILE]` | generic | – (writes `assets/text_readback.md`) |
 | Style reference (eyes) | `26_reference_style.py <link-or-file>`; later `26_reference_style.py --compare <render>` | generic | – (writes `assets/reference/`) |
+| Reference look (only if asked) | `18_reference_look.py [--ours DIR] [--ref-frames DIR]`, then `18_reference_look.py --activate <cube>` | generic | – (writes `assets/looks/look_ref*.cube`, `assets/looks/ACTIVE`) |
 | Caption reuse across reels (multi-reel, project root) | `64_reuse_check.py [--strict]` → `assets/reuse_check.json` (same clip in two reels/shots + repeated emoji, phrase or wording) | generic | – |
 | World-locked labels (360) | `71_world_labels.py still / locate / render` → overlays + `assets/motion_plan.json` entries | generic | `assets/world_labels.json` |
 | Review page | `63_review_page.py [--all]` → `previews/review.html` (phone frame, safe zone, timeline, notes → instructions) | generic | – |

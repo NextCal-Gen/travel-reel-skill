@@ -42,6 +42,18 @@ every file, and the standing default is no audio. Revisit only for a voiceover r
 5. Gate 3: `26_reference_style.py --compare previews/rough_cut_vN.mp4` → `assets/reference/compare.md`; report
    only the off rows that matter for the brief (audio, colour and length differ on purpose).
 
+## Reference look (Phase 4, only when the user asks for the reference's colour)
+
+`18_reference_look.py` after `26_reference_style.py`: one frame from the middle of each reference shot (text boxes
+masked out), our camera-matched frames, both measured in OKLab, and the shared look builder's parameters fitted so
+ours lands on the reference (bounded, pulled toward neutral). Two LUTs: the fit and a soft one halfway to Look 2.
+Gate 2 even with a standing look; `--activate <cube>` sets `assets/looks/ACTIVE`. What it can match: tone
+(contrast, lifted or crushed blacks, highlight roll-off, exposure), tints by tone band (teal shadows, warm or green
+highlights), saturation, greens and sky (lightness, chroma, hue). What it can't: grain, halation, vignettes,
+local or masked grades, skin-specific work. Their scenes differ from ours, so the numbers never match fully; judge
+on the grid. Reference video quality matters: a heavily compressed Instagram download can band; the fit reads
+averages, so that mostly doesn't move it.
+
 ## Text read-back (Phase 9 / 11)
 
 `65_text_readback.py <render>`: READ (>= 85% of the words, readable for >= half the hold), PARTIAL (>= 50% of the

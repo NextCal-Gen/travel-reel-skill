@@ -9,7 +9,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 from lib_reel import ROOT
 from lib_color import (rgb_to_oklab, oklab_to_rgb, lch, from_lch, hue_weight, smoothstep, soft_shoulder,
-                       s_curve, chroma_compress, to_lin, to_disp, write_cube, gamut_map, tone_L)
+                       s_curve, chroma_compress, to_lin, to_disp, write_cube, gamut_map, tone_L,
+                       look, SKY_HUE, SKY_W)
 
 OUT = os.path.join(ROOT, "assets", "looks"); os.makedirs(OUT, exist_ok=True)
 S = json.load(open(os.path.join(ROOT, "assets", "camera_match_stats.json")))
@@ -31,8 +32,6 @@ PARAMS = dict(insta_wb_gain=wb_gain.round(4).tolist(), insta_sat=round(ins_sat, 
               target_sky_C_cielab=round(target_sky_C, 1), target_green_C_cielab=round(target_green_C, 1))
 print("base params:", PARAMS)
 
-SKY_HUE, SKY_W = 255.0, 45.0      # OKLab hue of blue sky (deg) and half-width
-GREEN_HUE, GREEN_W = 135.0, 40.0  # OKLab hue of foliage greens
 
 
 def base_insta(rgb):
@@ -50,29 +49,6 @@ def base_samsung(rgb):
     # chroma +30% with soft compression so saturated temple paint doesn't blow out
     C2 = chroma_compress(C * sam_sat, 0.16, 0.26)
     return np.clip(oklab_to_rgb(from_lch(L2, gamut_map(L2, C2, h), h)), 0, 1)
-
-
-def look(rgb, *, contrast, shoulder_knee, black_lift, warm_hi, warm_mid, cool_shadow,
-         green_C, green_L, sky_C, sky_L, sat, sat_limit):
-    """Shared look builder. Units: OKLab (L 0..1, a/b ~ +-0.3)."""
-    # tone on OKLab L only (hue-preserving): S-curve, highlight roll-off, black lift (fade)
-    lab = rgb_to_oklab(np.clip(rgb, 0, 1))
-    L, C, h = lch(lab)
-    L = tone_L(L, contrast=contrast, knee=shoulder_knee, white=0.985, lift=black_lift)
-    lab = from_lch(L, C, h)
-    # warmth: split by luminance (warm sun in highlights/mids, optional mild cool shadows)
-    hi = smoothstep(0.55, 0.9, L); sh = 1 - smoothstep(0.15, 0.45, L); mid = 1 - hi - sh
-    a = lab[:, 1] + 0.002 * (warm_hi * hi + warm_mid * mid) - 0.0006 * cool_shadow * sh
-    b = lab[:, 2] + 0.006 * (warm_hi * hi + warm_mid * mid) - 0.004 * cool_shadow * sh
-    L, C, h = lch(np.stack([L, a, b], -1))
-    # secondaries (broad, C-weighted, small): richer greens, deeper skies
-    cw = smoothstep(0.02, 0.06, C)                       # only already-coloured pixels
-    gw = hue_weight(h, GREEN_HUE, GREEN_W) * cw
-    sw = hue_weight(h, SKY_HUE, SKY_W) * cw
-    C = C * (1 + green_C * gw) * (1 + sky_C * sw) * sat
-    L = L - green_L * gw * 0.01 - sky_L * sw * 0.01
-    C = chroma_compress(C, sat_limit * 0.75, sat_limit)
-    return np.clip(oklab_to_rgb(from_lch(L, gamut_map(L, C, h), h)), 0, 1)
 
 
 LOOKS = {

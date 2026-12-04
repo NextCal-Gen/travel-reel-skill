@@ -48,6 +48,14 @@ def input_transform(row):
 BASE_LUT = {"Insta360": "base_insta360.cube", "Samsung": "base_samsung.cube"}
 
 
+def active_look():
+    """File name of the creative look every shot gets: the one named in assets/looks/ACTIVE (one line, e.g. a
+    reference look from 18_reference_look.py after the user chose it at Gate 2), else the standing Look 2."""
+    p = os.path.join(ROOT, "assets", "looks", "ACTIVE")
+    name = open(p).read().strip() if os.path.exists(p) else ""
+    return name or "look2_warm_cinematic.cube"
+
+
 def base_lut(row):
     """File name of the clip's camera-match LUT, or None when no bundled match exists for its camera."""
     return next((lut for key, lut in BASE_LUT.items() if key.lower() in row["camera"].lower()), None)

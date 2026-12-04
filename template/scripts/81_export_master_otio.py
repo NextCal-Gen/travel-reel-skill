@@ -8,7 +8,7 @@ FCPXML: not written (needs the otio-fcp-adapter package, not installed)."""
 import os, shutil, subprocess, sys
 import opentimelineio as otio
 sys.path.insert(0, os.path.dirname(__file__))
-from lib_reel import ROOT, inventory
+from lib_reel import ROOT, inventory, active_look
 from lib_edl import load_edl
 
 OUT = os.path.join(ROOT, "outputs"); MED = os.path.join(OUT, "resolve_media")
@@ -41,7 +41,7 @@ for s in load_edl():
     n = nframes(dst); total += n
     meta = {"travel_reel": {"role": s["role"], "source_clip": s["clip"], "source_in_s": s["tin"], "source_out_s": s["tout"],
                             "kind": s["kind"], "keyframes": s["kf"], "keyframe_format": "[t, yaw, pitch, h_fov]" if s["kind"] == "360" else "[t, zoom, cx, cy]",
-                            "motion": s["nd"], "lut_chain": ([] if s["kind"] == "graphic" else ([repair[s["id"]]] if s["id"] in repair else []) + [base_lut[s["kind"]], "look2_warm_cinematic.cube"]
+                            "motion": s["nd"], "lut_chain": ([] if s["kind"] == "graphic" else ([repair[s["id"]]] if s["id"] in repair else []) + [base_lut[s["kind"]], active_look()]
                             + ([finish[s["id"]]] if s["id"] in finish else [])), "repairs": s["repairs"], "privacy": s["privacy"]}}
     v1.append(otio.schema.Clip(name=s["id"], metadata=meta,
                                media_reference=otio.schema.ExternalReference(target_url=f"file://{dst}",

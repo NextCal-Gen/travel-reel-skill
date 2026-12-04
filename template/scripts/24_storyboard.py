@@ -1,10 +1,10 @@
 """Phase 5.5: storyboard of the EDL: first / middle / last frame of every shot, from proxies,
-with base + Look 2 applied (approved at Gate 2), so framing and grade can be checked before
+with base + the active look applied (Look 2 unless assets/looks/ACTIVE names another), so framing and grade can be checked before
 the full-quality render. Output: assets/storyboard.jpg"""
 import os, sys
 import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
-from lib_reel import ROOT, equirect_view, proxy_frames, inventory, base_lut
+from lib_reel import ROOT, equirect_view, proxy_frames, inventory, base_lut, active_look
 from lib_color import read_cube, apply_cube
 from lib_edl import load_edl, interp, flat_crop
 
@@ -32,7 +32,7 @@ for s in load_edl():
         g = v.astype(np.float32) / 255
         base = base_lut(inv[s["clip"]])     # None: no camera match for this camera (look goes on directly)
         g = apply_cube(g, cube(base)) if base else g
-        g = apply_cube(g, cube("look2_warm_cinematic.cube"))
+        g = apply_cube(g, cube(active_look()))
         tile = cv2.resize((np.clip(g, 0, 1) * 255).astype(np.uint8), (TW, TH), interpolation=cv2.INTER_AREA)[..., ::-1].copy()
         cv2.rectangle(tile, (0, 0), (TW, 18), (0, 0, 0), -1)
         cv2.putText(tile, f"{s['id']} +{rel:.1f}s", (4, 13), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1)
